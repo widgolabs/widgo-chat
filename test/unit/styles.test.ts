@@ -47,10 +47,15 @@ describe("styles.css", () => {
     for (const r of rules) expect(r.selector).not.toMatch(/(^|[\s,>+~(])[.#][a-z_-]/i);
   });
 
-  it("defines every spec token on [data-widgo-root]", () => {
-    const root = find((r) => r.selector === "[data-widgo-root]" && r.at.length === 0)
+  it("defines every spec token on :where([data-widgo-root]) so any host rule overrides it", () => {
+    const root = find((r) => r.selector === ":where([data-widgo-root])" && r.at.length === 0)
       .map((r) => r.body)
       .join(";");
+    // Zero specificity: a host class on the root wins whatever the stylesheet order.
+    for (const r of rules) {
+      if (r.selector === ":where([data-widgo-root])") continue;
+      expect(r.body, r.selector).not.toMatch(/--widgo-(accent|bg|fg|muted|border|radius|font)\s*:/);
+    }
     const tokens = {
       accent: undefined,
       bg: undefined,

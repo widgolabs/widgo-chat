@@ -166,7 +166,19 @@ Parts: `Root`, `Launcher`, `Panel`, `Header`, `Title`, `Close`, `Expand`,
 
 ## Theming
 
-Set tokens on any ancestor, or on `[data-widgo-root]`:
+Set tokens on the root element: give `ChatWidget` a `className` and define
+them on that class, or target `[data-widgo-root]`. The defaults are declared
+on `:where([data-widgo-root])`, with zero specificity, so your rule wins
+whatever order the stylesheets load in. Tokens set on an ancestor do not
+reach the widget, because the root's own defaults take precedence over
+inherited values.
+
+```css
+.support-chat {
+  --widgo-accent: #0b5;
+  --widgo-accent-fg: #000;
+}
+```
 
 | Token                  | Default                          |
 | ---------------------- | -------------------------------- |
