@@ -108,3 +108,24 @@ function Notice(): React.JSX.Element | null {
 export function WithNotice(): React.JSX.Element {
   return <ChatWidget adapter={fetchSSE("/api/chat")} top={<Notice />} />;
 }
+
+// Wire format: client options
+export const withInit: ChatAdapter = fetchSSE("/api/chat", { credentials: "include" });
+export const withMetadata = (): ReturnType<typeof createChat> =>
+  createChat({ adapter: withInit, metadata: { page: "pricing" } });
+
+// Wire format: server endpoint
+export async function POST(request: Request): Promise<Response> {
+  const { messages } = (await request.json()) as { messages: { content: string }[] };
+  const encoder = new TextEncoder();
+  const send = (c: ReadableStreamDefaultController, chunk: unknown) =>
+    c.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
+  const body = new ReadableStream({
+    start(controller) {
+      send(controller, { type: "text", delta: `You said: ${messages.at(-1)?.content}` });
+      controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+      controller.close();
+    },
+  });
+  return new Response(body, { headers: { "content-type": "text/event-stream" } });
+}
