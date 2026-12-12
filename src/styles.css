@@ -97,7 +97,8 @@
   background: transparent;
   color: inherit;
   overflow: hidden;
-  transform-origin: 100% 100%;
+  /* Scale from the launcher's corner; --widgo-origin-x mirrors it for start and RTL. */
+  transform-origin: var(--widgo-origin-x, 100%) 100%;
   transition:
     opacity 300ms var(--widgo-ease),
     transform 300ms var(--widgo-ease),
@@ -318,7 +319,8 @@
 [data-styled="true"] [data-widgo-header] {
   gap: 8px;
   min-height: 56px;
-  padding: 12px 12px 12px 16px;
+  padding-block: 12px;
+  padding-inline: 16px 12px;
   border-bottom: 1px solid var(--widgo-border);
 }
 [data-styled="true"] [data-widgo-title] {
@@ -408,7 +410,8 @@
 
 [data-styled="true"] [data-widgo-suggestions] {
   gap: 8px;
-  padding: 0 16px 12px;
+  padding-block: 0 12px;
+  padding-inline: 16px;
 }
 [data-styled="true"] [data-widgo-suggestion] {
   padding: 6px 12px;
@@ -423,13 +426,14 @@
 [data-styled="true"] [data-widgo-composer] {
   align-items: flex-end;
   gap: 8px;
-  padding: 12px 12px 12px 16px;
+  padding-block: 12px;
+  padding-inline: 8px 12px;
   border-top: 1px solid var(--widgo-border);
 }
 [data-styled="true"] [data-widgo-input] {
-  padding: 6px 0;
+  padding: 6px 8px;
   min-height: 32px;
-  outline: none;
+  border-radius: 8px;
 }
 [data-styled="true"] [data-widgo-input]::placeholder {
   color: var(--widgo-muted);
@@ -474,15 +478,25 @@
   outline: 2px solid var(--widgo-accent);
   outline-offset: 2px;
 }
+/* Hugs the field, inside the composer's padding, so the panel edge never clips it. */
 [data-styled="true"] [data-widgo-input]:focus-visible {
-  outline: none;
+  outline: 2px solid var(--widgo-accent);
+  outline-offset: 0;
 }
 
 /* ---- States (after the visual rules so their higher specificity reads in order) ---- */
 
 [data-widgo-root][data-position="start"] :is([data-widgo-launcher], [data-widgo-panel]) {
   inset-inline: var(--widgo-offset) auto;
-  transform-origin: 0 100%;
+}
+/* transform-origin has no logical keywords: the launcher's corner is on the left for start
+   in LTR and for end in RTL. */
+[data-widgo-root][data-position="start"],
+[data-widgo-root]:dir(rtl) {
+  --widgo-origin-x: 0%;
+}
+[data-widgo-root][data-position="start"]:dir(rtl) {
+  --widgo-origin-x: 100%;
 }
 
 /* Two names so each toggle restarts it: expanding and collapsing both get the short settle. */

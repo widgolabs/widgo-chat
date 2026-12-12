@@ -228,4 +228,39 @@ describe("styles.css", () => {
     const focus = find((r) => has(r, ":focus-visible") && has(r, styled));
     expect(focus.some((r) => /outline:\s*2px solid var\(--widgo-accent\)/.test(r.body))).toBe(true);
   });
+
+  it("never removes a focus ring, and rings the composer input", () => {
+    const none = /^(none|0)\b/;
+    for (const r of rules) {
+      const outline = decl(r.body, "outline");
+      if (has(r, ":focus") || has(r, "[data-widgo-input]")) {
+        expect(outline && none.test(outline), r.selector).toBeFalsy();
+      }
+    }
+    const input = find(
+      (r) => has(r, "[data-widgo-input]") && has(r, ":focus-visible") && has(r, styled),
+    );
+    expect(input.some((r) => /2px solid var\(--widgo-accent\)/.test(r.body))).toBe(true);
+    const forced = find((r) => r.at.includes("@media (forced-colors: active)"));
+    expect(
+      forced.some((r) => has(r, "[data-widgo-input]:focus-visible") && /outline/.test(r.body)),
+    ).toBe(true);
+  });
+
+  it("uses logical inline spacing and mirrors the panel origin in RTL", () => {
+    expect(code).not.toMatch(/(padding|margin)-(left|right)\s*:/);
+    for (const r of rules) {
+      for (const prop of ["padding", "margin"]) {
+        const parts = (decl(r.body, prop) ?? "").split(/\s+/);
+        // A four-value shorthand with different left and right is physical asymmetry.
+        if (parts.length === 4 && !parts[1]?.startsWith("env(")) {
+          expect(parts[1], `${r.selector} ${prop}`).toBe(parts[3]);
+        }
+      }
+    }
+    const panel = find((r) => r.selector === "[data-widgo-panel]" && r.at.length === 0);
+    expect(decl(panel.map((r) => r.body).join(";"), "transform-origin")).toMatch(/var\(/);
+    const rtl = find((r) => has(r, ":dir(rtl)"));
+    expect(rtl.some((r) => /--widgo-origin-x/.test(r.body))).toBe(true);
+  });
 });
