@@ -43,6 +43,30 @@ describe("Slot", () => {
     expect(fnRef).toHaveBeenCalledWith(screen.getByRole("button"));
   });
 
+  it("is a forwardRef component so refs survive on React 18", () => {
+    // React 18 drops a `ref` prop on plain function components; forwardRef keeps it.
+    expect((Slot as unknown as { $$typeof: symbol }).$$typeof).toBe(
+      Symbol.for("react.forward_ref"),
+    );
+  });
+
+  it("keeps the composed ref stable across re-renders", () => {
+    const fnRef = vi.fn();
+    const { rerender } = render(
+      <Slot ref={fnRef}>
+        <button type="button">b</button>
+      </Slot>,
+    );
+    rerender(
+      <Slot ref={fnRef}>
+        <button type="button">b</button>
+      </Slot>,
+    );
+    // A new composed ref each render would detach (null) and reattach on every commit.
+    expect(fnRef).toHaveBeenCalledTimes(1);
+    expect(fnRef).toHaveBeenCalledWith(screen.getByRole("button"));
+  });
+
   it("runs the child handler first, then the slot handler", () => {
     const order: string[] = [];
     render(

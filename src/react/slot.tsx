@@ -1,4 +1,14 @@
-import { cloneElement, isValidElement, type ReactElement, type ReactNode, type Ref } from "react";
+import {
+  cloneElement,
+  type ForwardRefExoticComponent,
+  forwardRef,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+  type RefAttributes,
+  useMemo,
+} from "react";
 
 type AnyProps = Record<string, unknown>;
 
@@ -32,18 +42,23 @@ function mergeProps(slot: AnyProps, child: AnyProps): AnyProps {
   return merged;
 }
 
+export type SlotProps = { children?: ReactNode } & AnyProps;
+
 /** Renders its single child with the slot's props merged in; the engine behind `asChild`. */
-export function Slot({
-  children,
-  ref,
-  ...props
-}: { children?: ReactNode; ref?: Ref<HTMLElement> } & AnyProps): ReactElement | null {
-  if (!isValidElement(children)) return null;
-  const child = children as ReactElement<AnyProps> & { ref?: Ref<HTMLElement> };
+// forwardRef rather than ref-as-prop: React 18 drops `ref` on plain function components.
+export const Slot: ForwardRefExoticComponent<SlotProps & RefAttributes<HTMLElement>> = forwardRef<
+  HTMLElement,
+  SlotProps
+>(function Slot({ children, ...props }, ref) {
+  const child = isValidElement(children)
+    ? (children as ReactElement<AnyProps> & { ref?: Ref<HTMLElement> })
+    : null;
   // React 19 keeps the ref in props; React 18 keeps it on the element.
-  const childRef = (child.props.ref as Ref<HTMLElement> | undefined) ?? child.ref;
-  return cloneElement(child, {
-    ...mergeProps(props, child.props),
-    ref: composeRefs(ref, childRef),
-  } as AnyProps);
-}
+  const childRef = child
+    ? ((child.props.ref as Ref<HTMLElement> | undefined) ?? child.ref)
+    : undefined;
+  // A fresh callback ref each render would detach and reattach every ref on each commit.
+  const composed = useMemo(() => composeRefs(ref, childRef), [ref, childRef]);
+  if (!child) return null;
+  return cloneElement(child, { ...mergeProps(props, child.props), ref: composed } as AnyProps);
+});
