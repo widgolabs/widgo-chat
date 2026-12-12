@@ -229,6 +229,12 @@ describe("styles.css", () => {
     expect(rules.some((r) => /box-sizing:\s*border-box/.test(r.body))).toBe(true);
   });
 
+  it("dims the empty-input send button no lower than 0.5 so it keeps 3:1 contrast", () => {
+    const dim = find((r) => has(r, ":placeholder-shown") && has(r, "[data-widgo-send]"));
+    expect(dim.length).toBeGreaterThan(0);
+    for (const r of dim) expect(Number(decl(r.body, "opacity"))).toBeGreaterThanOrEqual(0.5);
+  });
+
   it("puts a 2px accent focus ring on :focus-visible", () => {
     const focus = find((r) => has(r, ":focus-visible") && has(r, styled));
     expect(focus.some((r) => /outline:\s*2px solid var\(--widgo-accent\)/.test(r.body))).toBe(true);

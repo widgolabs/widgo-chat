@@ -490,10 +490,11 @@
 [data-styled="true"] [data-widgo-send]:active {
   transform: scale(0.94);
 }
+/* 0.5 is the floor: the dimmed button must keep 3:1 against the panel in both themes. */
 [data-styled="true"]
   [data-widgo-composer]:has([data-widgo-input]:placeholder-shown)
   [data-widgo-send][type="submit"] {
-  opacity: 0.4;
+  opacity: 0.5;
 }
 /* iOS zooms into inputs under 16px. */
 @media (max-width: 639px), (pointer: coarse) {
