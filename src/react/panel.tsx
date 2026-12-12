@@ -8,24 +8,34 @@ import {
   useMemo,
   useRef,
   useState,
-  version,
 } from "react";
 import type { ChatState } from "../core/types";
 import { useChatContext } from "./context";
 import { composeRefs } from "./slot";
 import { useChat } from "./use-chat";
 
-export type PanelProps = DialogHTMLAttributes<HTMLDialogElement>;
+// No `open`: the store drives the dialog, and an `open` attribute makes `showModal()` throw.
+export type PanelProps = Omit<DialogHTMLAttributes<HTMLDialogElement>, "open">;
 
 const selectOpen = (s: ChatState) => s.open;
-// React 18 only renders `inert` from a string; React 19 wants a boolean and treats "" as false.
-const INERT = (version.startsWith("18.") ? "" : true) as boolean;
 // Layout timing so the "was focus inside?" check runs before the browser blurs the now-inert panel.
 const useIsoLayoutEffect = typeof document === "undefined" ? useEffect : useLayoutEffect;
 const CLOSE_FALLBACK_MS = 400;
 
 const matches = (query: string): boolean =>
   typeof matchMedia === "function" && matchMedia(query).matches;
+
+// jsdom has no dialog methods; fall back to the attribute so host test suites don't throw.
+function showDialog(dialog: HTMLDialogElement, modal: boolean): void {
+  const method = modal ? dialog.showModal : dialog.show;
+  if (typeof method === "function") method.call(dialog);
+  else dialog.setAttribute("open", "");
+}
+
+function closeDialog(dialog: HTMLDialogElement): void {
+  if (typeof dialog.close === "function") dialog.close();
+  else dialog.removeAttribute("open");
+}
 
 const isZero = (duration: string): boolean => !(Number.parseFloat(duration) > 0);
 
@@ -34,7 +44,9 @@ const isZero = (duration: string): boolean => !(Number.parseFloat(duration) > 0)
  * Opening and closing is driven imperatively from the store, never by an `open` prop.
  */
 export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDialogElement>> =
-  forwardRef<HTMLDialogElement, PanelProps>(function Panel({ onKeyDown, onCancel, ...rest }, ref) {
+  forwardRef<HTMLDialogElement, PanelProps>(function Panel({ onKeyDown, onCancel, ...props }, ref) {
+    // Stripped at runtime too, for untyped callers.
+    const { open: _open, ...rest } = props as PanelProps & { open?: boolean };
     const { chat, ids, launcherRef, setFullscreen } = useChatContext();
     const open = useChat(chat, selectOpen);
     const panelRef = useRef<HTMLDialogElement | null>(null);
@@ -44,14 +56,18 @@ export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDia
     useIsoLayoutEffect(() => {
       const panel = panelRef.current;
       if (!panel) return;
+      // Read before inert is applied, which can make the browser blur the focused element.
+      const restore = !open && panel.contains(document.activeElement);
+      // Set imperatively: React 18 and 19 disagree on how to render an `inert` prop.
+      panel.inert = !open;
+      const isOpen = panel.hasAttribute("open");
       if (open) {
         // Reopened mid-close: start over so the fullscreen choice is made afresh.
-        if (panel.open) panel.close();
+        if (isOpen) closeDialog(panel);
         // Decided once per open; resizing while open never flips the mode.
         const fullscreen = matches("(max-width: 639px)");
         setFullscreen(fullscreen);
-        if (fullscreen) panel.showModal();
-        else panel.show();
+        showDialog(panel, fullscreen);
         // Focusing on touch devices would pop the on-screen keyboard over the panel.
         if (!matches("(pointer: coarse)")) {
           panel.querySelector<HTMLElement>("[data-widgo-input]")?.focus();
@@ -62,14 +78,15 @@ export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDia
       }
 
       setShown(false);
-      if (!panel.open) return;
-      const restore = panel.contains(document.activeElement);
+      if (!isOpen) return;
       // Works at once for the non-modal panel; a modal one keeps the page inert until close().
       if (restore) launcherRef.current?.focus();
 
       const finish = () => {
         stop();
-        panel.close();
+        closeDialog(panel);
+        // Kept through the close transition so the fullscreen styles don't jump mid-animation.
+        setFullscreen(false);
         const active = document.activeElement;
         // Only if focus has nowhere better to be: don't steal it from wherever the user went since.
         if (restore && (!active || active === document.body || panel.contains(active))) {
@@ -97,7 +114,6 @@ export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDia
         aria-labelledby={ids.title}
         data-widgo-panel=""
         data-state={open && shown ? "open" : "closed"}
-        inert={open ? undefined : INERT}
         onKeyDown={(e) => {
           onKeyDown?.(e);
           // The handler sits on the panel, so Esc on the host page never reaches it.

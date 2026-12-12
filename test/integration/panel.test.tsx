@@ -239,6 +239,45 @@ describe("Panel", () => {
     expect(calls.close).toBe(1);
   });
 
+  it("falls back to the open attribute where dialog methods are missing (jsdom)", () => {
+    const p = proto as Partial<HTMLDialogElement>;
+    delete p.show;
+    delete p.showModal;
+    delete p.close;
+    const { chat, panel } = setup();
+    expect(() => act(() => chat.open())).not.toThrow();
+    expect(panel.hasAttribute("open")).toBe(true);
+    expect(() => act(() => chat.close())).not.toThrow();
+    expect(panel.hasAttribute("open")).toBe(false);
+  });
+
+  it("clears data-fullscreen once the close finishes, not before", () => {
+    media["(max-width: 639px)"] = true;
+    const { chat, panel, root } = setup();
+    panel.style.transitionDuration = "200ms";
+    act(() => chat.open());
+    act(() => chat.close());
+    expect(root.hasAttribute("data-fullscreen")).toBe(true);
+    act(() => {
+      fireEvent.transitionEnd(panel);
+    });
+    expect(root.hasAttribute("data-fullscreen")).toBe(false);
+  });
+
+  it("ignores an open prop so only the store drives the dialog", () => {
+    const chat = createChat({ adapter: idle });
+    const props = { open: true } as object;
+    render(
+      <Root chat={chat}>
+        <Panel data-testid="p" {...props} />
+      </Root>,
+    );
+    expect(screen.getByTestId("p").hasAttribute("open")).toBe(false);
+    expect(calls.close).toBe(0);
+    // @ts-expect-error `open` is not a Panel prop
+    void (<Panel open />);
+  });
+
   it("routes the dialog cancel event to chat.close()", () => {
     const { chat, panel } = setup();
     act(() => chat.open());
