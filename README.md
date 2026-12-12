@@ -88,6 +88,39 @@ const echo: ChatAdapter = {
 Never put API keys in the browser. Point the adapter at your own endpoint and
 call the model provider from there.
 
+### Wire format
+
+`fetchSSE(url, init?)` and `fetchText(url, init?)` take a `RequestInit`, for
+headers or `credentials: "include"` (auth cookies are fine; API keys are not).
+They POST `Content-Type: application/json` with
+`{ messages: { role, content }[], metadata? }`. `metadata` comes from
+`createChat({ adapter, metadata })`. A non-2xx response becomes an error on
+the message, with a Retry button.
+
+For `fetchSSE`, each event's `data:` is a JSON chunk
+(`{"type":"text","delta":"Hi"}`, or `status`, `data`, `error`), a JSON string,
+or raw text, which counts as a text delta. `data: [DONE]` ends the stream.
+`fetchText` treats the whole body as text deltas.
+
+A minimal endpoint, as a fetch handler:
+
+```ts
+export async function POST(request: Request): Promise<Response> {
+  const { messages } = (await request.json()) as { messages: { content: string }[] };
+  const encoder = new TextEncoder();
+  const send = (c: ReadableStreamDefaultController, chunk: unknown) =>
+    c.enqueue(encoder.encode(`data: ${JSON.stringify(chunk)}\n\n`));
+  const body = new ReadableStream({
+    start(controller) {
+      send(controller, { type: "text", delta: `You said: ${messages.at(-1)?.content}` });
+      controller.enqueue(encoder.encode("data: [DONE]\n\n"));
+      controller.close();
+    },
+  });
+  return new Response(body, { headers: { "content-type": "text/event-stream" } });
+}
+```
+
 ## Markdown
 
 Replies render as plain text. Opt in to Markdown, which costs about 1 KB:
