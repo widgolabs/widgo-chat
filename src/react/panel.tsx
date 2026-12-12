@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import type { ChatState } from "../core/types";
+import { Announcer } from "./announcer";
 import { useChatContext } from "./context";
 import { composeRefs } from "./slot";
 import { useChat } from "./use-chat";
@@ -44,7 +45,10 @@ const isZero = (duration: string): boolean => !(Number.parseFloat(duration) > 0)
  * Opening and closing is driven imperatively from the store, never by an `open` prop.
  */
 export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDialogElement>> =
-  forwardRef<HTMLDialogElement, PanelProps>(function Panel({ onKeyDown, onCancel, ...props }, ref) {
+  forwardRef<HTMLDialogElement, PanelProps>(function Panel(
+    { onKeyDown, onCancel, children, ...props },
+    ref,
+  ) {
     // Stripped at runtime too, for untyped callers.
     const { open: _open, ...rest } = props as PanelProps & { open?: boolean };
     const { chat, ids, launcherRef, setFullscreen } = useChatContext();
@@ -128,6 +132,9 @@ export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDia
           e.preventDefault();
           chat.close();
         }}
-      />
+      >
+        {children}
+        <Announcer />
+      </dialog>
     );
   });
