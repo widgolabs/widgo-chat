@@ -37,6 +37,14 @@ describe("Markdown", () => {
     expect(spaced.textContent).toBe("a * b c d");
   });
 
+  it("keeps empty bold and code markers literal", () => {
+    for (const text of ["****", "a ``"]) {
+      const root = md(text);
+      expect(root.querySelector("strong, code"), text).toBeNull();
+      expect(root.textContent).toBe(text);
+    }
+  });
+
   it("renders a fenced block as pre > code", () => {
     const root = md("```ts\nconst a = 1;\n```");
     const code = root.querySelector("pre > code");
