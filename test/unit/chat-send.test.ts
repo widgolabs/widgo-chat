@@ -318,6 +318,28 @@ describe("send pipeline races", () => {
     expect(last(chat)).toMatchObject({ status: "aborted", content: "part" });
   });
 
+  it("an abort listener that re-enters the store sees the run already ended", async () => {
+    for (const how of ["stop", "dispose"] as const) {
+      let chat = null as unknown as ReturnType<typeof createChat>;
+      const adapter: ChatAdapter = {
+        async *send(_req, { signal }) {
+          // Abort listeners run synchronously inside controller.abort().
+          signal.addEventListener("abort", () => chat.stop());
+          yield "part";
+          await new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve()));
+        },
+      };
+      chat = createChat({ adapter, schedule: immediate });
+      chat.send("hi");
+      await settle();
+      const fn = vi.fn();
+      chat.subscribe(fn);
+      chat[how]();
+      expect(fn, how).toHaveBeenCalledTimes(how === "stop" ? 1 : 0);
+      expect(last(chat).status, how).toBe(how === "stop" ? "aborted" : "streaming");
+    }
+  });
+
   it("stream end with buffered text notifies once", async () => {
     const queue: (() => void)[] = [];
     const chat = createChat({

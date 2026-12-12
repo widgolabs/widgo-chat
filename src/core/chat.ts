@@ -47,9 +47,11 @@ export function createChat(options: CreateChatOptions): Chat {
     });
   };
 
+  // `current` is cleared before aborting: abort listeners run synchronously and must see the run over.
   const abortCurrent = (): void => {
-    current?.controller.abort();
+    const run = current;
     current = null;
+    run?.controller.abort();
   };
 
   // Commits buffered text as one state change.
@@ -70,8 +72,8 @@ export function createChat(options: CreateChatOptions): Chat {
     if (run !== current) return;
     const text = run.buffer;
     run.buffer = "";
-    if (abort) run.controller.abort();
     current = null;
+    if (abort) run.controller.abort();
     patchMessage(
       run.assistantId,
       (m) => ({ ...patch, content: m.content + text, label: undefined }),
