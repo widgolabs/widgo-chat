@@ -26,7 +26,7 @@
     "dist"
   ],
   "scripts": {
-    "build": "tsdown",
+    "build": "tsdown && node scripts/minify-css.mjs",
     "lint": "biome ci .",
     "format": "biome check --write .",
     "typecheck": "tsc --noEmit",
@@ -58,6 +58,7 @@
     "@types/react": "19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "5.1.2",
+    "esbuild": "0.28.2",
     "happy-dom": "21.0.4",
     "lefthook": "2.3.2",
     "publint": "^0.3.25",

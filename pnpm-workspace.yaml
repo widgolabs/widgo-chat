@@ -1,6 +1,7 @@
 packages:
   - example
 allowBuilds:
+  esbuild: false
   lefthook: true
 minimumReleaseAgeExclude:
   - "@biomejs/biome@2.6.11"
