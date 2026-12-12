@@ -37,12 +37,13 @@ export const Composer: ForwardRefExoticComponent<ComposerProps & RefAttributes<H
     const submit = () => {
       const el = input.current;
       if (!el || locked.current || selectBusy(chat.getState())) return;
-      if (el.value.trim() === "") return;
+      const text = el.value.trim();
+      if (text === "") return;
       locked.current = true;
       queueMicrotask(() => {
         locked.current = false;
       });
-      chat.send(el.value);
+      chat.send(text);
       el.value = "";
       grow(el);
     };

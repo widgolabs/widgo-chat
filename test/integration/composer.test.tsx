@@ -94,6 +94,13 @@ describe("Composer", () => {
     expect(input.value).toBe("second");
   });
 
+  it("sends the draft without surrounding whitespace", () => {
+    const { input, send } = setup();
+    fireEvent.change(input, { target: { value: "  hi there \n" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(send).toHaveBeenCalledExactlyOnceWith("hi there");
+  });
+
   it("does not send whitespace-only input", async () => {
     const { user, input, send } = setup();
     await user.type(input, "   {Enter}");
