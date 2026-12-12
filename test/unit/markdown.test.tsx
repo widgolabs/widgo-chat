@@ -23,6 +23,20 @@ describe("Markdown", () => {
     expect(root.querySelector("p code")?.textContent).toBe("c");
   });
 
+  it("keeps a lone or unclosed single * literal", () => {
+    const math = md("2 * 3 apples and 4 * 5 pears");
+    expect(math.querySelector("em")).toBeNull();
+    expect(math.textContent).toBe("2 * 3 apples and 4 * 5 pears");
+
+    const open = md("an *unclosed tail");
+    expect(open.querySelector("em")).toBeNull();
+    expect(open.textContent).toBe("an *unclosed tail");
+
+    const spaced = md("a * b *c* d");
+    expect(spaced.querySelector("em")?.textContent).toBe("c");
+    expect(spaced.textContent).toBe("a * b c d");
+  });
+
   it("renders a fenced block as pre > code", () => {
     const root = md("```ts\nconst a = 1;\n```");
     const code = root.querySelector("pre > code");

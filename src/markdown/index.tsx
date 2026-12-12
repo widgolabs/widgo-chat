@@ -74,15 +74,16 @@ function inline(text: string): ReactNode[] {
         i = end < 0 ? text.length : end + 2;
       }
     } else if (char === "*") {
-      const end = text.indexOf("*", i + 1);
-      const body = text.slice(i + 1, end < 0 ? undefined : end);
-      if (!body) {
+      // Unlike `**`, a single `*` is common in prose (`2 * 3`): it opens emphasis only when
+      // followed by non-whitespace and closed later, so a stray one never swallows the rest.
+      const end = /\S/.test(text[i + 1] ?? "") ? text.indexOf("*", i + 1) : -1;
+      if (end < 0) {
         plain += "*";
         i++;
       } else {
         flush();
-        out.push(<em key={key++}>{body}</em>);
-        i = end < 0 ? text.length : end + 1;
+        out.push(<em key={key++}>{text.slice(i + 1, end)}</em>);
+        i = end + 1;
       }
     } else if (char === "`") {
       const end = text.indexOf("`", i + 1);
