@@ -7,7 +7,8 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
-      exclude: ["src/**/index.{ts,tsx}"],
+      // Re-export barrels only; src/markdown/index.tsx is the parser and stays measured.
+      exclude: ["src/index.ts", "src/adapters/index.ts"],
       reporter: ["text", "lcov"],
       thresholds: { lines: 90, functions: 90, branches: 85, statements: 90 },
     },

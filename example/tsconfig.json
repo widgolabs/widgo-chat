@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "isolatedDeclarations": false,
+    "declaration": false,
+    "types": ["vite/client"],
+    "paths": {
+      "@widgo/react": ["../src/index.ts"],
+      "@widgo/react/adapters": ["../src/adapters/index.ts"],
+      "@widgo/react/markdown": ["../src/markdown/index.tsx"]
+    }
+  },
+  "include": ["src", "vite.config.ts"]
+}
