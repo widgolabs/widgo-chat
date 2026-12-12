@@ -330,10 +330,10 @@ Gzipped, measured by `pnpm size`:
 
 | Entry                     | Size    | Budget |
 | ------------------------- | ------- | ------ |
-| `@widgo/react`            | 5.24 KB | 12 KB  |
-| `@widgo/react/adapters`   | 801 B   | 1 KB   |
-| `@widgo/react/markdown`   | 995 B   | 2.5 KB |
-| `@widgo/react/styles.css` | 2.82 KB | 4 KB   |
+| `@widgo/react`            | 5.4 KB  | 12 KB  |
+| `@widgo/react/adapters`   | 833 B   | 1 KB   |
+| `@widgo/react/markdown`   | 1.03 KB | 2.5 KB |
+| `@widgo/react/styles.css` | 2.86 KB | 4 KB   |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 
