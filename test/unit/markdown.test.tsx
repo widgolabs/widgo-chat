@@ -96,4 +96,24 @@ describe("Markdown", () => {
     expect(root.querySelector("script")).toBeNull();
     expect(root.textContent).toBe("<script>alert(1)</script>");
   });
+
+  it("scans pathological link input in linear time", () => {
+    for (const text of ["[a](".repeat(20000), "[".repeat(200000)]) {
+      const start = performance.now();
+      md(text);
+      expect(performance.now() - start).toBeLessThan(200);
+    }
+  });
+
+  it("keeps list and later block DOM nodes stable while a list grows", () => {
+    const { container, rerender } = render(<Markdown text={"- a\n\npara"} />);
+    const ul = container.querySelector("ul");
+    const li = container.querySelector("li");
+    const p = container.querySelector("p");
+    rerender(<Markdown text={"- a\n- b\n\npara"} />);
+    expect(container.querySelector("ul")).toBe(ul);
+    expect(container.querySelector("li")).toBe(li);
+    expect(container.querySelector("p")).toBe(p);
+    expect(container.querySelectorAll("li")).toHaveLength(2);
+  });
 });

@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noArrayIndexKey: the text is re-parsed per delta and only ever appends, so indices are the stable identity.
 import type { ReactNode } from "react";
 import { safeUrl } from "../core/url";
 import { parse } from "./parse";
@@ -7,33 +8,38 @@ import { parse } from "./parse";
  * Unterminated `**`, `` ` `` and fences are closed implicitly so streaming text renders stable.
  */
 export function Markdown({ text }: { text: string }): React.JSX.Element {
-  const nodes: ReactNode[] = [];
-  // Blocks are regenerated from scratch on every delta, so a per-render sequence is a stable key.
-  let key = 0;
-  for (const block of parse(text)) {
+  // Text is re-parsed on every streamed delta, so block and item indices are the stable keys:
+  // a growing string only appends, it never reorders earlier blocks.
+  const nodes = parse(text).map((block, index) => {
     if (block.kind === "code") {
-      nodes.push(
-        <pre key={key++}>
+      return (
+        <pre key={index}>
           <code>{block.text}</code>
-        </pre>,
+        </pre>
       );
-    } else if (block.kind === "list") {
-      const items: ReactNode[] = [];
-      for (const item of block.items) items.push(<li key={key++}>{inline(item)}</li>);
-      nodes.push(block.ordered ? <ol key={key++}>{items}</ol> : <ul key={key++}>{items}</ul>);
-    } else {
-      nodes.push(<p key={key++}>{inline(block.text)}</p>);
     }
-  }
+    if (block.kind === "list") {
+      const items = block.items.map((item, at) => <li key={at}>{inline(item)}</li>);
+      return block.ordered ? <ol key={index}>{items}</ol> : <ul key={index}>{items}</ul>;
+    }
+    return <p key={index}>{inline(block.text)}</p>;
+  });
   return <div data-widgo-md="">{nodes}</div>;
 }
 
-/** Index of the `)` matching the `(` at `open`, counting nested pairs. */
+/** Longest link destination scanned; bounds the work an unbalanced `(` can cause. */
+const MAX_URL = 2048;
+
+/** Index of the `)` matching the `(` at `open`, counting nested pairs. Destinations hold no whitespace. */
 function matchingParen(text: string, open: number): number {
   let depth = 0;
-  for (let i = open; i < text.length; i++) {
-    if (text[i] === "(") depth++;
-    else if (text[i] === ")" && --depth === 0) return i;
+  const limit = Math.min(text.length, open + MAX_URL);
+  for (let i = open; i < limit; i++) {
+    const code = text.charCodeAt(i);
+    // Stopping at `[` (invalid in a bare URL) also keeps the total scan linear: each run ends at the next link start.
+    if (code <= 32 || code === 91) return -1;
+    if (code === 40) depth++;
+    else if (code === 41 && --depth === 0) return i;
   }
   return -1;
 }
@@ -47,6 +53,8 @@ function inline(text: string): ReactNode[] {
     if (plain) out.push(plain);
     plain = "";
   };
+  // Cached `]` position: a failed search is never repeated, and a hit serves every `[` before it.
+  let close = -2;
   let i = 0;
   while (i < text.length) {
     const char = text[i];
@@ -88,7 +96,7 @@ function inline(text: string): ReactNode[] {
         i = end < 0 ? text.length : end + 1;
       }
     } else if (char === "[") {
-      const close = text.indexOf("]", i + 1);
+      if (close !== -1 && close <= i) close = text.indexOf("]", i + 1);
       const end = close < 0 || text[close + 1] !== "(" ? -1 : matchingParen(text, close + 1);
       if (end < 0) {
         plain += "[";

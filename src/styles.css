@@ -192,6 +192,10 @@
   white-space: pre;
   overflow-x: auto;
 }
+/* Long URLs and unbroken inline code must wrap instead of widening the panel. */
+[data-widgo-md] :is(a, code) {
+  overflow-wrap: anywhere;
+}
 
 [data-widgo-typing] {
   display: inline-flex;
