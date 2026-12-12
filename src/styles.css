@@ -399,7 +399,19 @@
   padding: 0;
   background: none;
 }
-[data-styled="true"] [data-widgo-message][data-status="streaming"]::after {
+/* Markdown is block-shaped, so its caret goes inside the last block (or last list item) to stay
+   on the text's final line; plain text takes it after the message. */
+[data-styled="true"]
+  [data-widgo-message][data-status="streaming"]:not(:has([data-widgo-md]))::after,
+[data-styled="true"]
+  [data-widgo-message][data-status="streaming"]
+  [data-widgo-md]
+  > :last-child:not(ul, ol)::after,
+[data-styled="true"]
+  [data-widgo-message][data-status="streaming"]
+  [data-widgo-md]
+  > :last-child
+  > li:last-child::after {
   content: "";
   display: inline-block;
   width: 2px;
@@ -594,7 +606,8 @@ html:has([data-widgo-root][data-fullscreen][data-state="open"]) {
     translate: none !important;
   }
   [data-widgo-root] :is([data-widgo-panel], [data-widgo-typing] > i, [data-widgo-label]),
-  [data-widgo-root] [data-widgo-message]::after {
+  [data-widgo-root] [data-widgo-message]::after,
+  [data-widgo-root] [data-widgo-md] *::after {
     /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
     animation: none !important;
   }

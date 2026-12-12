@@ -229,6 +229,23 @@ describe("styles.css", () => {
     expect(rules.some((r) => /box-sizing:\s*border-box/.test(r.body))).toBe(true);
   });
 
+  it("puts the streaming caret inside the last Markdown block, after plain text otherwise", () => {
+    const streaming = '[data-widgo-message][data-status="streaming"]';
+    const caret = find((r) => has(r, streaming) && has(r, "::after") && r.at.length === 0);
+    expect(caret.length).toBeGreaterThan(0);
+    const selectors = caret.flatMap((r) =>
+      r.selector.split(/,(?![^(]*\))/).map((s) => s.replace(/\s+/g, " ").trim()),
+    );
+    // The plain-text caret must skip Markdown, whose block wrapper would push it onto its own line.
+    const plain = selectors.filter((s) => !s.includes("[data-widgo-md] >"));
+    expect(plain.length).toBeGreaterThan(0);
+    for (const s of plain) expect(s).toContain(":not(:has([data-widgo-md]))");
+    expect(selectors.some((s) => s.includes("[data-widgo-md] > :last-child"))).toBe(true);
+    expect(selectors.some((s) => /li:last-child::after$/.test(s))).toBe(true);
+    const reduced = find((r) => r.at.includes("@media (prefers-reduced-motion: reduce)"));
+    expect(reduced.some((r) => has(r, "[data-widgo-md]") && has(r, "::after"))).toBe(true);
+  });
+
   it("dims the empty-input send button no lower than 0.5 so it keeps 3:1 contrast", () => {
     const dim = find((r) => has(r, ":placeholder-shown") && has(r, "[data-widgo-send]"));
     expect(dim.length).toBeGreaterThan(0);
