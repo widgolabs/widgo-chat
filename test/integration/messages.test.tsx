@@ -111,6 +111,15 @@ describe("Messages", () => {
     expect(link.getAttribute("href")).toBe("https://example.com/x");
   });
 
+  it("links an angle-bracketed URL without the closing bracket", () => {
+    const { chat } = make([msg({ id: "a", content: "see <https://example.com/x>." })]);
+    const { container } = render(<List chat={chat} />);
+    expect(screen.getByRole("link").getAttribute("href")).toBe("https://example.com/x");
+    expect(container.querySelector("[data-widgo-message]")?.textContent).toBe(
+      "see <https://example.com/x>.",
+    );
+  });
+
   it("uses the markdown component for assistant content only", () => {
     const { chat } = make([
       msg({ id: "a", role: "user", content: "mine" }),

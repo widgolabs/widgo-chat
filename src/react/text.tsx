@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { safeUrl } from "../core/url";
 
 const URL_RE = /https?:\/\/[^\s<]+/g;
-const TRAILING = /[.,!?;:)]+$/;
+const TRAILING = /[.,!?;:)>]+$/;
 
 /** Plain text with `http(s)://` URLs turned into links. Never parses HTML. */
 export function Text({ text }: { text: string }): React.JSX.Element {
