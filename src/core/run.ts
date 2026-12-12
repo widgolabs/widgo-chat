@@ -4,7 +4,7 @@ export type ChatRequest = Parameters<ChatAdapter["send"]>[0];
 
 /**
  * Drives one adapter call, normalising strings to text chunks.
- * Aborts end it quietly; any other failure propagates to the caller.
+ * Our own abort ends it quietly; any other failure propagates to the caller.
  */
 export async function runStream(
   adapter: ChatAdapter,
@@ -18,7 +18,8 @@ export async function runStream(
       onChunk(typeof chunk === "string" ? { type: "text", delta: chunk } : chunk);
     }
   } catch (e) {
-    if (signal.aborted || (e instanceof Error && e.name === "AbortError")) return;
+    // Only our own abort is quiet; an AbortError from inside the adapter (say, its own timeout) is a failure.
+    if (signal.aborted) return;
     throw e;
   }
 }

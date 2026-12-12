@@ -1,6 +1,6 @@
 import { createId } from "./id";
 import { runStream } from "./run";
-import type { Chat, ChatChunk, ChatState, CreateChatOptions, Message } from "./types";
+import type { Chat, ChatChunk, ChatState, CreateChatOptions, Message, Status } from "./types";
 
 type Run = {
   controller: AbortController;
@@ -64,6 +64,21 @@ export function createChat(options: CreateChatOptions): Chat {
     );
   };
 
+  // Ends a run with a single commit that also carries any buffered text, so subscribers never
+  // see a spurious "streaming" state first. Clearing `current` first silences everything later.
+  const finish = (run: Run, patch: Partial<Message>, status: Status, abort: boolean): void => {
+    if (run !== current) return;
+    const text = run.buffer;
+    run.buffer = "";
+    if (abort) run.controller.abort();
+    current = null;
+    patchMessage(
+      run.assistantId,
+      (m) => ({ ...patch, content: m.content + text, label: undefined }),
+      { status },
+    );
+  };
+
   const onChunk = (run: Run, chunk: ChatChunk): void => {
     if (run !== current) return;
     if (chunk.type === "text") {
@@ -78,23 +93,20 @@ export function createChat(options: CreateChatOptions): Chat {
       }
       return;
     }
+    if (chunk.type === "error") {
+      finish(run, { status: "error", error: chunk.message }, "error", true);
+      return;
+    }
     flush(run);
+    // A subscriber may have stopped, reset or disposed during that notification.
+    if (run !== current) return;
     if (chunk.type === "status") {
       patchMessage(run.assistantId, () => ({ status: "thinking", label: chunk.label }), {
         status: "thinking",
       });
-    } else if (chunk.type === "data") {
-      patchMessage(run.assistantId, (m) => ({ data: { ...m.data, [chunk.key]: chunk.value } }));
     } else {
-      fail(run, chunk.message);
+      patchMessage(run.assistantId, (m) => ({ data: { ...m.data, [chunk.key]: chunk.value } }));
     }
-  };
-
-  const fail = (run: Run, message: string): void => {
-    abortCurrent();
-    patchMessage(run.assistantId, () => ({ status: "error", error: message }), {
-      status: "error",
-    });
   };
 
   const start = (history: Message[]): void => {
@@ -113,6 +125,8 @@ export function createChat(options: CreateChatOptions): Chat {
     };
     current = run;
     set({ status: "submitted", messages: [...history, assistant] });
+    // A subscriber may have disposed or reset during that notification.
+    if (run !== current) return;
 
     const req = {
       messages: history
@@ -121,19 +135,14 @@ export function createChat(options: CreateChatOptions): Chat {
       metadata: options.metadata,
     };
     runStream(options.adapter, req, run.controller.signal, (c) => onChunk(run, c)).then(
-      () => {
-        if (run !== current) return;
-        flush(run);
-        current = null;
-        patchMessage(run.assistantId, () => ({ status: "done", label: undefined }), {
-          status: "idle",
-        });
-      },
-      (e: unknown) => {
-        if (run !== current) return;
-        flush(run);
-        fail(run, e instanceof Error ? e.message : String(e));
-      },
+      () => finish(run, { status: "done" }, "idle", false),
+      (e: unknown) =>
+        finish(
+          run,
+          { status: "error", error: e instanceof Error ? e.message : String(e) },
+          "error",
+          true,
+        ),
     );
   };
 
@@ -175,13 +184,7 @@ export function createChat(options: CreateChatOptions): Chat {
       start([...state.messages, user]);
     },
     stop() {
-      const run = current;
-      if (!run) return;
-      flush(run);
-      abortCurrent();
-      patchMessage(run.assistantId, () => ({ status: "aborted", label: undefined }), {
-        status: "idle",
-      });
+      if (current) finish(current, { status: "aborted" }, "idle", true);
     },
     retry() {
       if (!canStart()) return;
