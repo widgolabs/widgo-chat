@@ -112,14 +112,14 @@ describe("Launcher", () => {
     expect(chat.getState().open).toBe(false);
   });
 
-  it("with asChild, renders the child and still receives focus back on close", () => {
+  it("with asChild, renders the child and still receives focus back on close", async () => {
     const { chat, input } = setup({ asChild: true });
     const help = screen.getByRole("button", { name: "Open chat" });
     expect(help.textContent).toBe("Help");
     expect(help.hasAttribute("data-widgo-launcher")).toBe(true);
     fireEvent.click(help);
     expect(chat.getState().open).toBe(true);
-    expect(document.activeElement).toBe(input);
+    await waitFor(() => expect(document.activeElement).toBe(input));
     esc(input);
     expect(document.activeElement).toBe(help);
   });
@@ -181,15 +181,19 @@ describe("Panel", () => {
     expect(root.hasAttribute("data-fullscreen")).toBe(true);
   });
 
-  it("focuses the composer on open, except on coarse pointers", () => {
-    const { chat, input } = setup();
+  it("focuses the composer once the panel is visible, except on coarse pointers", async () => {
+    const { chat, panel, input } = setup();
     act(() => chat.open());
+    // Not yet: the panel is still visibility:hidden, where a real browser would refuse focus.
+    expect(document.activeElement).not.toBe(input);
+    await waitFor(() => expect(panel.getAttribute("data-state")).toBe("open"));
     expect(document.activeElement).toBe(input);
     act(() => chat.close());
 
     media["(pointer: coarse)"] = true;
     (document.activeElement as HTMLElement | null)?.blur();
     act(() => chat.open());
+    await waitFor(() => expect(panel.getAttribute("data-state")).toBe("open"));
     expect(document.activeElement).not.toBe(input);
   });
 
@@ -289,10 +293,10 @@ describe("Panel", () => {
 });
 
 describe("Keyboard", () => {
-  it("Esc with focus inside the panel closes it and returns focus to the launcher", () => {
+  it("Esc with focus inside the panel closes it and returns focus to the launcher", async () => {
     const { chat, input } = setup();
     fireEvent.click(launcher());
-    expect(document.activeElement).toBe(input);
+    await waitFor(() => expect(document.activeElement).toBe(input));
     esc(input);
     expect(chat.getState().open).toBe(false);
     expect(document.activeElement).toBe(launcher());

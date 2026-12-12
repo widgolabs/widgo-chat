@@ -72,10 +72,6 @@ export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDia
         const fullscreen = matches("(max-width: 639px)");
         setFullscreen(fullscreen);
         showDialog(panel, fullscreen);
-        // Focusing on touch devices would pop the on-screen keyboard over the panel.
-        if (!matches("(pointer: coarse)")) {
-          panel.querySelector<HTMLElement>("[data-widgo-input]")?.focus();
-        }
         // A frame later, so CSS sees the closed state first and transitions from it.
         const frame = requestAnimationFrame(() => setShown(true));
         return () => cancelAnimationFrame(frame);
@@ -109,6 +105,14 @@ export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDia
       if (getComputedStyle(panel).transitionDuration.split(",").every(isZero)) finish();
       return stop;
     }, [open, launcherRef, setFullscreen]);
+
+    // Not in the open effect above: until `shown` flips, data-state is still "closed" and the
+    // panel is visibility:hidden, and browsers refuse to focus a hidden element.
+    useEffect(() => {
+      // Focusing on touch devices would pop the on-screen keyboard over the panel.
+      if (!open || !shown || matches("(pointer: coarse)")) return;
+      panelRef.current?.querySelector<HTMLElement>("[data-widgo-input]")?.focus();
+    }, [open, shown]);
 
     return (
       <dialog
