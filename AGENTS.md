@@ -1,0 +1,126 @@
+# Widgo Chat — rules for contributors and agents
+
+`@widgo/react` is a tiny, backend-agnostic React chat widget. These rules
+apply to every human and every AI agent (wave, an agent, an agent,
+an agent) working in this repo. If a rule here conflicts with a tool's
+default, this file wins.
+
+## Source of truth
+
+| What                                | Where                                                  |
+| ----------------------------------- | ------------------------------------------------------ |
+| Spec (exact values, API, behaviour) | `docs/design/2026-12-12-v0.1-spec.md`                  |
+
+Change behaviour only by changing the spec first, in the same PR.
+
+## Product rules (non-negotiable)
+
+1. **Small.** Gzip budgets are enforced by `pnpm size`. Never raise one
+   without a written reason in the PR.
+
+   | Entry        | Budget |
+   | ------------ | ------ |
+   | `index`      | 12 KB  |
+   | `adapters`   | 1 KB   |
+   | `markdown`   | 2.5 KB |
+   | `styles.css` | 4 KB   |
+
+2. **Zero runtime dependencies.** `react` and `react-dom` are peers only.
+   Adding to `dependencies` requires an owner decision.
+3. **Slots, not features.** Core ships behaviour and a frame. Nothing
+   domain-specific goes in `src/`: no privacy notice, no emergency button,
+   no mascot. Those are slot content in docs and examples.
+4. **React only. npm only.** No web component, no script embed, no copy-paste
+   registry.
+5. **Safe by default:**
+   - no `innerHTML`/`dangerouslySetInnerHTML`;
+   - URLs are allowlisted (`https`, `http`, `mailto`, `tel`);
+   - no CSS injection from JS;
+   - no telemetry;
+   - no persistence by default.
+6. **CSS:**
+   - unlayered;
+   - `[data-widgo-*]` attribute selectors;
+   - px or tokens, never `rem`;
+   - visual rules under `[data-styled="true"]`;
+   - reduced-motion, print and forced-colors handled.
+
+## Code
+
+- TypeScript strict, `isolatedDeclarations`, ESM only.
+- Named exports only (no default exports in `src/`).
+- One responsibility per file. `src/core` is framework-free and must
+  never import React.
+- Formatting and linting with Biome: `pnpm format` to fix and `pnpm lint`
+  to check. Don't hand-format, and don't disable rules inline without a
+  comment explaining why.
+- Comments explain _why_, not _what_. Match the surrounding style.
+
+## Tests
+
+The suites are split by kind:
+
+| Kind        | Location            | Scope                                                                                                        |
+| ----------- | ------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Unit        | `test/unit/`        | Pure logic: store, stream runner, adapters, URL policy, markdown parser, CSS assertions. No React rendering. |
+| Integration | `test/integration/` | React components with a real `createChat` store and a fake adapter, via Testing Library (happy-dom).         |
+| E2E         | `e2e/`              | Playwright against `example/`, in Chromium and mobile WebKit (iPhone 15), including a hostile-host-CSS page. |
+
+Rules:
+
+- **Test first.** Write the failing test, watch it fail, then implement.
+- Every bug fix lands with a test that reproduces it.
+- **Coverage gate:** lines, functions and statements ≥ 90%, branches
+  ≥ 85% (`pnpm test:coverage`).
+- No snapshot tests for behaviour. Assert roles, attributes and text.
+- Tests must not hit the network. Stub `fetch` and the adapters.
+
+## Before you push
+
+`pnpm check` must pass. It runs lint, typecheck, unit and integration
+tests with coverage, build, `publint` + `attw`, and size-limit. CI runs
+the same steps plus e2e.
+
+## Git
+
+- **Conventional Commits:** `feat(core): …`, `fix(react): …`, `test: …`,
+  `docs: …`, `build: …`, `ci: …`, `chore: …`. The header is at most 100
+  characters, in the imperative.
+- One logical change per commit. Commit per plan task.
+- **Never mention AI tools in commits or PRs.** That means no "wave",
+  "the assistant", "an AI provider" or "Generated with", and no AI
+  `Co-Authored-By` trailers. The `commit-msg` hook rejects them.
+- Never commit secrets, `.env` files, `dist/` or `coverage/`.
+- `main` is protected. Work on a branch and open a PR. PRs use the
+  template, add a changeset when published behaviour changes, and need
+  green CI.
+- Don't push, publish, tag or force-push unless the owner asks.
+
+## Releases
+
+Changesets handles versioning. Merging to `main` opens or updates a
+"chore: version packages" PR. Merging that PR publishes to npm with
+provenance (`release.yml`).
+
+## Multi-agent work
+
+- Only one agent writes to a checkout at a time. Reviewers are read-only.
+- Delegated agents get a bounded task with exact files, interfaces and
+  tests from the plan. Their output is verified (tests run, diff read)
+  before it is accepted.
+- No secrets in delegated prompts.
+
+## Commands
+
+| Command                                                  | What it does                                                      |
+| -------------------------------------------------------- | ----------------------------------------------------------------- |
+| `pnpm install`                                           | Install dependencies and set up git hooks                         |
+| `pnpm test` / `pnpm test:unit` / `pnpm test:integration` | Run Vitest                                                        |
+| `pnpm test:coverage`                                     | Run Vitest with coverage gates                                    |
+| `pnpm e2e`                                               | Playwright (needs `pnpm exec playwright install chromium webkit`) |
+| `pnpm lint` / `pnpm format`                              | Biome check / fix                                                 |
+| `pnpm typecheck`                                         | `tsc --noEmit`                                                    |
+| `pnpm build`                                             | tsdown → `dist/`                                                  |
+| `pnpm size`                                              | Gzip budgets                                                      |
+| `pnpm check`                                             | Everything CI runs except e2e                                     |
+| `pnpm changeset`                                         | Record a release note                                             |

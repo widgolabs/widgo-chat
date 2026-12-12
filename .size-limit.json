@@ -1,0 +1,29 @@
+[
+  {
+    "name": "index",
+    "path": "dist/index.js",
+    "limit": "12 KB",
+    "ignore": ["react", "react-dom"],
+    "gzip": true
+  },
+  {
+    "name": "adapters",
+    "path": "dist/adapters/index.js",
+    "limit": "1 KB",
+    "gzip": true
+  },
+  {
+    "name": "markdown",
+    "path": "dist/markdown/index.js",
+    "limit": "2.5 KB",
+    "ignore": ["react", "react-dom"],
+    "gzip": true
+  },
+  {
+    "name": "styles.css",
+    "path": "dist/styles.css",
+    "limit": "4 KB",
+    "rolldown": false,
+    "gzip": true
+  }
+]
