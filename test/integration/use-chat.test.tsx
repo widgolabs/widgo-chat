@@ -1,13 +1,19 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
+import { createRef } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createChat } from "../../src/core/chat";
-import type { Chat, ChatAdapter } from "../../src/core/types";
+import type { Chat, ChatAdapter, ChatState } from "../../src/core/types";
 import { useChatContext } from "../../src/react/context";
 import { Root } from "../../src/react/root";
 import { Text } from "../../src/react/text";
 import { useChat } from "../../src/react/use-chat";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 const idle: ChatAdapter = {
   async *send() {},
@@ -51,6 +57,13 @@ function ContextProbe({ chat }: { chat: Chat }) {
   );
 }
 
+const selectOpenObject = (s: ChatState) => ({ open: s.open });
+
+function StableObjectProbe({ chat }: { chat: Chat }) {
+  const { open } = useChat(chat, selectOpenObject);
+  return <p>{String(open)}</p>;
+}
+
 function OutsideProbe() {
   useChatContext();
   return null;
@@ -82,7 +95,28 @@ describe("useChat", () => {
   });
 });
 
+describe("useChat hydration", () => {
+  it("hydrates an object selector without a getServerSnapshot warning", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const chat = createChat({ adapter: idle });
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(<StableObjectProbe chat={chat} />);
+    await act(async () => {
+      hydrateRoot(container, <StableObjectProbe chat={chat} />);
+    });
+    expect(container.textContent).toBe("false");
+    expect(error).not.toHaveBeenCalled();
+  });
+});
+
 describe("Root", () => {
+  it("forwards its ref to the root element", () => {
+    const chat = createChat({ adapter: idle });
+    const ref = createRef<HTMLDivElement>();
+    const { container } = render(<Root chat={chat} ref={ref} />);
+    expect(ref.current).toBe(container.querySelector("[data-widgo-root]"));
+  });
+
   it("reflects state as data attributes", () => {
     const chat = createChat({ adapter: idle });
     const { container } = render(<Root chat={chat} />);
@@ -141,7 +175,6 @@ describe("Root", () => {
     expect(signals[0]?.aborted).toBe(true);
     await new Promise((r) => setTimeout(r, 10));
     expect(error).not.toHaveBeenCalled();
-    error.mockRestore();
   });
 
   it("provides context with labels, ids and fullscreen state", () => {
@@ -159,9 +192,8 @@ describe("Root", () => {
   });
 
   it("makes useChatContext throw outside Root", () => {
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
     expect(() => render(<OutsideProbe />)).toThrow("Chat parts must be used inside <Chat.Root>");
-    error.mockRestore();
   });
 });
 
