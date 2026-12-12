@@ -1,4 +1,4 @@
-import { createContext, type RefObject, useContext } from "react";
+import { type ComponentType, createContext, type RefObject, useContext } from "react";
 import type { Chat } from "../core/types";
 
 export type Labels = {
@@ -27,6 +27,8 @@ export type ChatContextValue = {
   chat: Chat;
   ids: { panel: string; title: string };
   labels: Labels;
+  /** Renders finished assistant text: in messages, and in the live region announcing it. */
+  markdown?: ComponentType<{ text: string }>;
   launcherRef: RefObject<HTMLButtonElement | null>;
   fullscreen: boolean;
   setFullscreen(b: boolean): void;

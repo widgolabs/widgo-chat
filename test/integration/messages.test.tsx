@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createChat } from "../../src/core/chat";
 import type { Chat, Message as MessageType } from "../../src/core/types";
+import { Markdown } from "../../src/markdown/index";
 import { Announcer } from "../../src/react/announcer";
 import { Message } from "../../src/react/message";
 import { Messages } from "../../src/react/messages";
@@ -149,6 +150,21 @@ describe("Messages", () => {
     expect(md[0]?.textContent).toBe("theirs");
   });
 
+  it("renders assistant content with the Root's markdown component by default", () => {
+    const { chat } = make([
+      msg({ id: "a", role: "user", content: "mine" }),
+      msg({ id: "b", content: "theirs" }),
+    ]);
+    const { container } = render(
+      <Root chat={chat} markdown={Md}>
+        <Messages />
+      </Root>,
+    );
+    const md = container.querySelectorAll("[data-md]");
+    expect(md).toHaveLength(1);
+    expect(md[0]?.textContent).toBe("theirs");
+  });
+
   it("shows Retry on error and clicking it calls retry", async () => {
     const { chat, emit } = make();
     render(<List chat={chat} />);
@@ -231,6 +247,50 @@ describe("Announcer", () => {
     await act(async () => end());
     await settle();
     expect(polite(container).textContent).toBe("Hello");
+  });
+
+  it("announces the reply as rendered by the Root's Markdown, not raw syntax", async () => {
+    const { chat, emit, end } = make();
+    const { container } = render(
+      <Root chat={chat} markdown={Markdown}>
+        <Messages />
+        <Announcer />
+      </Root>,
+    );
+    act(() => chat.send("hi"));
+    await act(async () => emit("**Hi**, see [the docs](https://example.com)"));
+    await act(async () => end());
+    await settle();
+    const region = polite(container);
+    expect(region.textContent).toBe("Hi, see the docs");
+    expect(region.querySelector("strong")?.textContent).toBe("Hi");
+    // The region is visually hidden, so nothing inside it may take keyboard focus.
+    expect(region.querySelector("a")?.tabIndex).toBe(-1);
+  });
+
+  it("announces two identical replies in a row as two announcements", async () => {
+    const { chat, emit, end } = make();
+    const { container } = render(<List chat={chat} />);
+    const reply = async () => {
+      act(() => chat.send("again"));
+      await act(async () => emit("Same answer"));
+      await act(async () => end());
+      await settle();
+      return polite(container).firstElementChild;
+    };
+    const first = await reply();
+    const second = await reply();
+    expect(second?.textContent).toBe("Same answer");
+    expect(second).not.toBe(first);
+  });
+
+  it("announces a message's error when it fails", async () => {
+    const { chat, emit } = make();
+    const { container } = render(<List chat={chat} />);
+    act(() => chat.send("hi"));
+    await act(async () => emit(new Error("Network down")));
+    await settle();
+    expect(polite(container).textContent).toBe("Network down");
   });
 
   it("does not announce messages that were already done at mount", () => {

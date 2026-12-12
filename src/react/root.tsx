@@ -1,4 +1,5 @@
 import {
+  type ComponentType,
   type ForwardRefExoticComponent,
   forwardRef,
   type HTMLAttributes,
@@ -16,6 +17,8 @@ import { useChat } from "./use-chat";
 export type RootProps = {
   chat: Chat;
   labels?: Partial<Labels>;
+  /** Renderer for assistant text, such as `Markdown` from `@widgo/react/markdown`. */
+  markdown?: ComponentType<{ text: string }>;
   position?: "end" | "start";
   unstyled?: boolean;
 } & HTMLAttributes<HTMLDivElement>;
@@ -23,7 +26,7 @@ export type RootProps = {
 // forwardRef rather than ref-as-prop so the ref also works under React 18.
 export const Root: ForwardRefExoticComponent<RootProps & RefAttributes<HTMLDivElement>> =
   forwardRef<HTMLDivElement, RootProps>(function Root(
-    { chat, labels, position = "end", unstyled = false, children, ...rest },
+    { chat, labels, markdown, position = "end", unstyled = false, children, ...rest },
     ref,
   ) {
     const base = useId();
@@ -45,11 +48,12 @@ export const Root: ForwardRefExoticComponent<RootProps & RefAttributes<HTMLDivEl
         chat,
         ids: { panel: `${base}-panel`, title: `${base}-title` },
         labels: mergedLabels,
+        markdown,
         launcherRef,
         fullscreen,
         setFullscreen,
       }),
-      [chat, base, mergedLabels, fullscreen],
+      [chat, base, mergedLabels, markdown, fullscreen],
     );
 
     return (

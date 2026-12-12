@@ -5,7 +5,6 @@ import { Composer } from "./composer";
 import type { Labels } from "./context";
 import { Close, Expand, Header, Title } from "./header";
 import { Launcher } from "./launcher";
-import { Message } from "./message";
 import { Messages } from "./messages";
 import { Panel } from "./panel";
 import { Root } from "./root";
@@ -59,13 +58,13 @@ function Avatar({ chat, avatar }: { chat: ChatStore; avatar: ChatWidgetProps["av
 /** The zero-config chat window: every primitive assembled, with positional slots. */
 export function ChatWidget(props: ChatWidgetProps): React.JSX.Element {
   const { adapter, title = "Chat", avatar, top, bottom, empty, suggestions, components } = props;
-  const Markdown = components?.Markdown;
   const [owned] = useState(() => (adapter ? createChat({ adapter }) : null));
   const chat = (props.chat ?? owned) as ChatStore;
   return (
     <Root
       chat={chat}
       labels={props.labels}
+      markdown={components?.Markdown}
       position={props.position}
       unstyled={props.unstyled}
       className={props.className}
@@ -92,10 +91,7 @@ export function ChatWidget(props: ChatWidgetProps): React.JSX.Element {
           </Close>
         </Header>
         {slot("top", top)}
-        <Messages
-          empty={empty}
-          render={Markdown ? (m) => <Message message={m} markdown={Markdown} /> : undefined}
-        />
+        <Messages empty={empty} />
         {suggestions && <Suggestions chat={chat} items={suggestions} />}
         {slot("bottom", bottom)}
         <Composer />

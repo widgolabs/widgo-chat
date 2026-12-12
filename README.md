@@ -159,6 +159,9 @@ const chat = createChat({ adapter });
 </Chat.Root>;
 ```
 
+To render replies as Markdown, pass it to the root:
+`<Chat.Root chat={chat} markdown={Markdown}>`.
+
 Parts: `Root`, `Launcher`, `Panel`, `Header`, `Title`, `Close`, `Expand`,
 `Messages`, `Message`, `Composer`. The store has `open`, `close`, `toggle`,
 `expand`, `send`, `push`, `stop`, `retry`, `reset`, `getState` and
@@ -274,8 +277,9 @@ function Notice() {
 - Below 640px the panel opens as a fullscreen modal: focus is contained and
   the page behind it is inert.
 - A polite live region announces each assistant reply once it is complete, so
-  screen readers don't read every streamed word. Thinking labels are announced
-  at most once every 1.5 seconds.
+  screen readers don't read every streamed word. With Markdown on, the reply
+  is announced as rendered text, not raw syntax. A failed reply announces its
+  error. Thinking labels are announced at most once every 1.5 seconds.
 - With `prefers-reduced-motion: reduce`, only opacity animates. Borders and
   focus rings stay visible in forced-colors mode.
 

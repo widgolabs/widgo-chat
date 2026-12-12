@@ -26,10 +26,10 @@ export const InitialIds: React.Context<ReadonlySet<string> | null> =
 // memo: a streaming delta replaces only one message object, so the others skip re-rendering.
 export const Message: NamedExoticComponent<MessageProps & RefAttributes<HTMLDivElement>> = memo(
   forwardRef<HTMLDivElement, MessageProps>(function Message(
-    { message, markdown: Markdown, ...rest },
+    { message, markdown: own, ...rest },
     ref,
   ) {
-    const { chat, labels } = useChatContext();
+    const { chat, labels, markdown } = useChatContext();
     const [mounted, setMounted] = useState(useContext(InitialIds)?.has(message.id) ?? false);
 
     // A frame after insertion, so CSS sees the unmounted state first and transitions from it.
@@ -39,6 +39,7 @@ export const Message: NamedExoticComponent<MessageProps & RefAttributes<HTMLDivE
       return () => cancelAnimationFrame(frame);
     }, [mounted]);
 
+    const Markdown = own ?? markdown;
     const { role, status } = message;
     return (
       <div
