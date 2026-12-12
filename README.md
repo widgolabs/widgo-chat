@@ -95,7 +95,9 @@ headers or `credentials: "include"` (auth cookies are fine; API keys are not).
 They POST `Content-Type: application/json` with
 `{ messages: { role, content }[], metadata? }`. `metadata` comes from
 `createChat({ adapter, metadata })`. A non-2xx response becomes an error on
-the message, with a Retry button.
+the message, with a Retry button. The adapters always set `method`, `body`,
+`signal` and the `content-type` header themselves, overriding those fields of
+your `init`.
 
 For `fetchSSE`, each event's `data:` is a JSON chunk
 (`{"type":"text","delta":"Hi"}`, or `status`, `data`, `error`), a JSON string,
