@@ -48,7 +48,9 @@ The library ships no domain features. Slots are positions you fill.
 Other props: `title`, `labels` (`open`, `close`, `expand`, `collapse`, `send`,
 `stop`, `placeholder`, `retry`), `components`, `position` (`"end"` or
 `"start"`), `theme` (`"light"` or `"dark"`), `unstyled`, `className`. Pass
-`chat` instead of `adapter` to own the store yourself.
+`chat` instead of `adapter` to own the store yourself. `chat` and `adapter`
+are read once, at mount; to switch to another, remount the widget with a new
+`key`.
 
 ## Adapters
 
@@ -102,6 +104,8 @@ your `init`.
 For `fetchSSE`, each event's `data:` is a JSON chunk
 (`{"type":"text","delta":"Hi"}`, or `status`, `data`, `error`), a JSON string,
 or raw text, which counts as a text delta. `data: [DONE]` ends the stream.
+Every event must end with a blank line: a final event without one is dropped,
+as `EventSource` does.
 `fetchText` treats the whole body as text deltas.
 
 A minimal endpoint, as a fetch handler:
@@ -138,6 +142,11 @@ blocks, lists and links. It never parses HTML, only `https`, `http`, `mailto`
 and `tel` links are kept, and unfinished markup is closed while a reply
 streams. Nested inline markup (bold inside a link, say) is not supported and
 shows as literal text.
+
+A link's label can differ from where it goes: `[your bank](https://evil.example)`
+renders as "your bank". A model can be steered by prompt injection into
+writing such links, so treat links in replies with the same caution as links
+in email.
 
 ## Compose your own
 
@@ -311,8 +320,9 @@ function Notice() {
 
 ## Browser support
 
-Current evergreen browsers. The widget uses `<dialog>`, `:has()` and
-`light-dark()`. React 18.2 or newer is required.
+Safari 17.5 or newer (for `light-dark()`), and current versions of Chrome,
+Edge and Firefox. The widget uses `<dialog>`, `:has()` and `light-dark()`.
+React 18.2 or newer is required.
 
 ## Size
 
