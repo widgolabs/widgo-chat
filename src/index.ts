@@ -8,3 +8,4 @@ export type {
   Message,
   Status,
 } from "./core/types";
+export { useChat } from "./react/use-chat";
