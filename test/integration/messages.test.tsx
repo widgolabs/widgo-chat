@@ -237,3 +237,35 @@ describe("Announcer", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+let oldRenders = 0;
+const Counted = ({ text }: { text: string }) => {
+  if (text === "old text") oldRenders++;
+  return <span>{text}</span>;
+};
+
+describe("Messages identity", () => {
+  it("needs no key from a custom render", () => {
+    const { chat } = make([msg({ id: "a", content: "x" }), msg({ id: "b", content: "y" })]);
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<List chat={chat} render={(m) => <p data-custom="">{m.content}</p>} />);
+    expect(document.querySelectorAll("[data-custom]")).toHaveLength(2);
+    expect(err).not.toHaveBeenCalled();
+    err.mockRestore();
+  });
+
+  it("re-renders only the message that changed while streaming", async () => {
+    const { chat, emit } = make([msg({ id: "old", content: "old text" })]);
+    oldRenders = 0;
+    render(<List chat={chat} render={(m) => <Message message={m} markdown={Counted} />} />);
+    expect(oldRenders).toBe(1);
+    chat.send("hello");
+    await settle();
+    emit("a");
+    await settle();
+    emit("b");
+    await settle();
+    expect(screen.getByText("ab")).toBeTruthy();
+    expect(oldRenders).toBe(1);
+  });
+});

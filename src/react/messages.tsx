@@ -1,5 +1,6 @@
 import {
   type ForwardRefExoticComponent,
+  Fragment,
   forwardRef,
   type HTMLAttributes,
   type ReactNode,
@@ -47,7 +48,9 @@ export const Messages: ForwardRefExoticComponent<MessagesProps & RefAttributes<H
           <InitialIds.Provider value={initial.current}>
             {messages.length === 0
               ? empty
-              : messages.map((m) => render?.(m) ?? <Message key={m.id} message={m} />)}
+              : messages.map((m) => (
+                  <Fragment key={m.id}>{render?.(m) ?? <Message message={m} />}</Fragment>
+                ))}
           </InitialIds.Provider>
         </div>
       </div>

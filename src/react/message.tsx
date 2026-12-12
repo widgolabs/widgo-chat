@@ -1,9 +1,10 @@
 import {
   type ComponentType,
   createContext,
-  type ForwardRefExoticComponent,
   forwardRef,
   type HTMLAttributes,
+  memo,
+  type NamedExoticComponent,
   type RefAttributes,
   useContext,
   useEffect,
@@ -22,7 +23,8 @@ export type MessageProps = {
 export const InitialIds: React.Context<ReadonlySet<string> | null> =
   createContext<ReadonlySet<string> | null>(null);
 
-export const Message: ForwardRefExoticComponent<MessageProps & RefAttributes<HTMLDivElement>> =
+// memo: a streaming delta replaces only one message object, so the others skip re-rendering.
+export const Message: NamedExoticComponent<MessageProps & RefAttributes<HTMLDivElement>> = memo(
   forwardRef<HTMLDivElement, MessageProps>(function Message(
     { message, markdown: Markdown, ...rest },
     ref,
@@ -71,4 +73,5 @@ export const Message: ForwardRefExoticComponent<MessageProps & RefAttributes<HTM
         )}
       </div>
     );
-  });
+  }),
+);
