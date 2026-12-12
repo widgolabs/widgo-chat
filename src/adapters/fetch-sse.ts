@@ -1,12 +1,19 @@
 import type { ChatAdapter, ChatChunk } from "../core/types";
 import { readText } from "./read";
 
-const CHUNK_TYPES = new Set<string>(["text", "status", "data", "error"]);
+// The string field each chunk type must carry; a chunk without it is not trusted as one.
+const PAYLOAD = new Map<unknown, string>([
+  ["text", "delta"],
+  ["status", "label"],
+  ["data", "key"],
+  ["error", "message"],
+]);
 
 function isChatChunk(value: unknown): value is ChatChunk {
   if (typeof value !== "object" || value === null) return false;
-  const type = (value as { type?: unknown }).type;
-  return typeof type === "string" && CHUNK_TYPES.has(type);
+  const chunk = value as Record<string, unknown>;
+  const field = PAYLOAD.get(chunk.type);
+  return field !== undefined && typeof chunk[field] === "string";
 }
 
 /** Joins the `data:` lines of one event, or `undefined` when it has none. */

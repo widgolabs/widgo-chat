@@ -222,6 +222,22 @@ describe("fetchSSE", () => {
     expect(await collect(fetchSSE("/sse"))).toEqual(['{"a":1}', "42"]);
   });
 
+  it("yields a chunk whose payload field is not a string as raw text", async () => {
+    const bad = [
+      '{"type":"text","delta":1}',
+      '{"type":"text"}',
+      '{"type":"status","label":null}',
+      '{"type":"data","key":2,"value":1}',
+      '{"type":"error","message":{}}',
+    ];
+    const good = '{"type":"data","key":"k","value":{"n":1}}';
+    stubFetch(bodyOf([...bad, good].map((d) => `data: ${d}\n\n`)));
+    expect(await collect(fetchSSE("/sse"))).toEqual([
+      ...bad,
+      { type: "data", key: "k", value: { n: 1 } },
+    ]);
+  });
+
   it("drops an event with no terminating blank line", async () => {
     stubFetch(bodyOf(["data: one\n\ndata: unfinished"]));
     expect(await collect(fetchSSE("/sse"))).toEqual(["one"]);
