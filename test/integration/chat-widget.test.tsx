@@ -35,6 +35,15 @@ describe("ChatWidget", () => {
     expect(q("[data-widgo-root]")).toBe(root);
   });
 
+  it("forces a theme with data-theme on the root, and follows the OS without one", () => {
+    const { rerender } = render(<ChatWidget adapter={controlled().adapter} theme="dark" />);
+    expect(q("[data-widgo-root]")?.getAttribute("data-theme")).toBe("dark");
+    rerender(<ChatWidget adapter={controlled().adapter} theme="light" />);
+    expect(q("[data-widgo-root]")?.getAttribute("data-theme")).toBe("light");
+    rerender(<ChatWidget adapter={controlled().adapter} />);
+    expect(q("[data-widgo-root]")?.hasAttribute("data-theme")).toBe(false);
+  });
+
   it("puts className on the root", () => {
     render(<ChatWidget adapter={controlled().adapter} className="mine" />);
     expect(q("[data-widgo-root]")?.classList.contains("mine")).toBe(true);

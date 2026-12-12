@@ -24,6 +24,8 @@ export type ChatWidgetProps = Source & {
   components?: { Markdown?: ComponentType<{ text: string }> };
   unstyled?: boolean;
   position?: "end" | "start";
+  /** Forces a colour scheme; without it the widget follows the OS. */
+  theme?: "light" | "dark";
   className?: string;
 };
 
@@ -67,6 +69,7 @@ export function ChatWidget(props: ChatWidgetProps): React.JSX.Element {
       position={props.position}
       unstyled={props.unstyled}
       className={props.className}
+      data-theme={props.theme}
     >
       <Launcher>
         <svg {...icon} {...stroke} aria-hidden="true">

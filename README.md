@@ -47,8 +47,8 @@ The library ships no domain features. Slots are positions you fill.
 
 Other props: `title`, `labels` (`open`, `close`, `expand`, `collapse`, `send`,
 `stop`, `placeholder`, `retry`), `components`, `position` (`"end"` or
-`"start"`), `unstyled`, `className`. Pass `chat` instead of `adapter` to own
-the store yourself.
+`"start"`), `theme` (`"light"` or `"dark"`), `unstyled`, `className`. Pass
+`chat` instead of `adapter` to own the store yourself.
 
 ## Adapters
 
@@ -200,7 +200,8 @@ inherited values.
 `--widgo-accent-fg` is the text and icon colour on the accent. Change it
 together with `--widgo-accent`, or the contrast may fall short.
 
-The colour scheme follows the OS. To force one, render `Chat.Root` with
+The colour scheme follows the OS. To force one, pass `theme="light"` or
+`theme="dark"` to `ChatWidget`, or render `Chat.Root` with
 `data-theme="light"` or `data-theme="dark"`.
 
 Every part has a `data-widgo-<part>` attribute, for example
