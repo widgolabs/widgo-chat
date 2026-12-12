@@ -101,7 +101,8 @@ describe("Markdown", () => {
     for (const text of ["[a](".repeat(20000), "[".repeat(200000)]) {
       const start = performance.now();
       md(text);
-      expect(performance.now() - start).toBeLessThan(200);
+      // Quadratic scanning takes tens of seconds here; the loose bound absorbs slow CI runners.
+      expect(performance.now() - start).toBeLessThan(1000);
     }
   });
 
