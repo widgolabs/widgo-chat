@@ -221,29 +221,53 @@ rules switch off and only layout and behaviour remain.
 ### Persist the conversation
 
 Nothing is stored by default. To keep the chat for the browser session, seed
-the store and save on change. Messages can contain personal or health
+the store and save finished messages. Messages can contain personal or health
 information, so decide whether you want them on the device at all.
 
-```ts
-import { type ChatAdapter, createChat, type Message } from "@widgo/react";
+```tsx
+"use client";
+import { useEffect, useState } from "react";
+import { type Chat, ChatWidget, createChat, type Message } from "@widgo/react";
+import { fetchSSE } from "@widgo/react/adapters";
 
-function createPersistedChat(adapter: ChatAdapter) {
-  const KEY = "widgo-chat";
-  const saved = sessionStorage.getItem(KEY);
-  const chat = createChat({
-    adapter,
-    initialMessages: saved ? (JSON.parse(saved) as Message[]) : [],
-  });
-  chat.subscribe(() => {
-    const done = chat.getState().messages.filter((m) => m.status === "done");
-    sessionStorage.setItem(KEY, JSON.stringify(done));
-  });
-  return chat;
+const KEY = "widgo-chat";
+
+function load(): Message[] {
+  try {
+    const saved = sessionStorage.getItem(KEY);
+    return saved ? (JSON.parse(saved) as Message[]) : [];
+  } catch {
+    return []; // Storage is blocked, or the saved value is corrupt.
+  }
+}
+
+export function PersistedChat() {
+  // Created after mount: sessionStorage does not exist during server rendering.
+  const [chat, setChat] = useState<Chat | null>(null);
+  useEffect(() => {
+    const next = createChat({ adapter: fetchSSE("/api/chat"), initialMessages: load() });
+    let last = "";
+    const unsubscribe = next.subscribe(() => {
+      const done = next.getState().messages.filter((m) => m.status === "done");
+      // Streaming deltas leave this unchanged, so only finished messages cause a write.
+      const key = `${done.length}:${done.at(-1)?.id}`;
+      if (key === last) return;
+      last = key;
+      try {
+        sessionStorage.setItem(KEY, JSON.stringify(done));
+      } catch {
+        // Quota exceeded or storage blocked: keep chatting without saving.
+      }
+    });
+    setChat(next);
+    return unsubscribe;
+  }, []);
+  return chat ? <ChatWidget chat={chat} /> : null;
 }
 ```
 
-Call it on the client (for example inside `useState(() => ...)`) and pass the
-result as `<ChatWidget chat={chat} />`.
+The widget appears once the component has mounted on the client, so the
+server-rendered HTML never depends on what is in storage.
 
 ### A dismissible notice
 
