@@ -3,6 +3,24 @@
   "version": "0.0.0",
   "description": "A tiny, backend-agnostic chat widget for React.",
   "license": "MIT",
+  "author": "Widgo",
+  "homepage": "https://widgo.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/widgolabs/widgo-chat.git"
+  },
+  "bugs": {
+    "url": "https://github.com/widgolabs/widgo-chat/issues"
+  },
+  "keywords": [
+    "react",
+    "chat",
+    "widget",
+    "chatbot",
+    "ai",
+    "streaming",
+    "sse"
+  ],
   "type": "module",
   "sideEffects": [
     "*.css"

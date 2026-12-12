@@ -1,0 +1,256 @@
+# @widgo/react
+
+A tiny, backend-agnostic chat widget for React.
+
+```sh
+npm i @widgo/react
+```
+
+## Quick start
+
+```tsx
+import { ChatWidget } from "@widgo/react";
+import { fetchSSE } from "@widgo/react/adapters";
+import "@widgo/react/styles.css";
+
+export function App() {
+  return <ChatWidget adapter={fetchSSE("/api/chat")} title="Support" />;
+}
+```
+
+`fetchSSE` POSTs `{ messages, metadata }` as JSON to your endpoint and reads
+the `text/event-stream` response. `fetchText` does the same for a plain-text
+stream.
+
+## Slots
+
+The library ships no domain features. Slots are positions you fill.
+
+| Prop          | Where it renders                                           |
+| ------------- | ---------------------------------------------------------- |
+| `avatar`      | In the header. A node, or `({ status }) => node`.          |
+| `top`         | Between the header and the messages.                       |
+| `bottom`      | Between the messages and the composer.                     |
+| `empty`       | In place of the messages while the chat has none.          |
+| `suggestions` | `string[]`. Buttons shown while empty; a click sends them. |
+
+```tsx
+<ChatWidget
+  adapter={adapter}
+  avatar={({ status }) => <img src="/bot.svg" alt="" data-busy={status !== "idle"} />}
+  top={<p>Replies can be wrong.</p>}
+  bottom={<a href="/help">Help</a>}
+  empty={<p>Ask me anything.</p>}
+  suggestions={["Pricing", "Talk to a human"]}
+/>;
+```
+
+Other props: `title`, `labels` (`open`, `close`, `expand`, `collapse`, `send`,
+`stop`, `placeholder`, `retry`), `components`, `position` (`"end"` or
+`"start"`), `unstyled`, `className`. Pass `chat` instead of `adapter` to own
+the store yourself.
+
+## Adapters
+
+An adapter turns a request into a stream:
+
+```ts
+interface ChatAdapter {
+  send(
+    req: {
+      messages: { role: "user" | "assistant"; content: string }[];
+      metadata?: Record<string, unknown>;
+    },
+    opts: { signal: AbortSignal },
+  ): AsyncIterable<ChatChunk | string>;
+}
+
+type ChatChunk =
+  | { type: "text"; delta: string } // append to the reply
+  | { type: "status"; label: string } // "Searching..." while thinking
+  | { type: "data"; key: string; value: unknown } // stored on message.data
+  | { type: "error"; message: string }; // fail the message
+```
+
+A bare string is a text delta. Write your own:
+
+```ts
+const echo: ChatAdapter = {
+  async *send(req, { signal }) {
+    const last = req.messages.at(-1)?.content ?? "";
+    yield { type: "status", label: "Thinking" };
+    if (signal.aborted) return;
+    yield `You said: ${last}`;
+  },
+};
+```
+
+Never put API keys in the browser. Point the adapter at your own endpoint and
+call the model provider from there.
+
+## Markdown
+
+Replies render as plain text. Opt in to Markdown, which costs about 1 KB:
+
+```tsx
+import { Markdown } from "@widgo/react/markdown";
+
+<ChatWidget adapter={adapter} components={{ Markdown }} />;
+```
+
+It supports paragraphs, `**bold**`, `*italic*`, `` `code` ``, fenced code
+blocks, lists and links. It never parses HTML, only `https`, `http`, `mailto`
+and `tel` links are kept, and unfinished markup is closed while a reply
+streams. Nested inline markup (bold inside a link, say) is not supported and
+shows as literal text.
+
+## Compose your own
+
+`ChatWidget` is built from `Chat.*` parts. Use them for a different layout:
+
+```tsx
+import { Chat, createChat } from "@widgo/react";
+
+const chat = createChat({ adapter });
+
+<Chat.Root chat={chat}>
+  <Chat.Launcher>Chat</Chat.Launcher>
+  <Chat.Panel>
+    <Chat.Header>
+      <Chat.Title>Help</Chat.Title>
+      <Chat.Close>Close</Chat.Close>
+    </Chat.Header>
+    <Chat.Messages empty={<p>Ask me anything.</p>} />
+    <Chat.Composer />
+  </Chat.Panel>
+</Chat.Root>;
+```
+
+Parts: `Root`, `Launcher`, `Panel`, `Header`, `Title`, `Close`, `Expand`,
+`Messages`, `Message`, `Composer`. The store has `open`, `close`, `toggle`,
+`expand`, `send`, `push`, `stop`, `retry`, `reset`, `getState` and
+`subscribe`, and `useChat(chat, selector)` reads it from React.
+
+## Theming
+
+Set tokens on any ancestor, or on `[data-widgo-root]`:
+
+| Token                  | Default                          |
+| ---------------------- | -------------------------------- |
+| `--widgo-accent`       | `light-dark(#111, #f5f5f5)`      |
+| `--widgo-accent-fg`    | `light-dark(#fff, #111)`         |
+| `--widgo-bg`           | `light-dark(#fff, #161616)`      |
+| `--widgo-fg`           | `light-dark(#171717, #ededed)`   |
+| `--widgo-muted`        | `light-dark(#666, #a1a1a1)`      |
+| `--widgo-border`       | `light-dark(#e5e5e5, #2e2e2e)`   |
+| `--widgo-radius`       | `16px`                           |
+| `--widgo-font`         | `system-ui, -apple-system, ...`  |
+| `--widgo-width`        | `380px`                          |
+| `--widgo-height`       | `min(640px, 100dvh - 32px)`      |
+| `--widgo-offset`       | `20px`                           |
+| `--widgo-z`            | `2147483000`                     |
+| `--widgo-ease`         | `cubic-bezier(0.32, 0.72, 0, 1)` |
+| `--widgo-composer-max` | `160px`                          |
+
+`--widgo-accent-fg` is the text and icon colour on the accent. Change it
+together with `--widgo-accent`, or the contrast may fall short.
+
+The colour scheme follows the OS. To force one, render `Chat.Root` with
+`data-theme="light"` or `data-theme="dark"`.
+
+Every part has a `data-widgo-<part>` attribute, for example
+`[data-widgo-launcher]` and `[data-widgo-message]`. The root also carries
+`data-state` (`open` or `closed`), `data-status`, `data-expanded`,
+`data-fullscreen` and `data-position`, and each message carries `data-role`
+and `data-status`.
+
+`className` goes on the root. For full control, pass `unstyled`: the visual
+rules switch off and only layout and behaviour remain.
+
+## Recipes
+
+### Persist the conversation
+
+Nothing is stored by default. To keep the chat for the browser session, seed
+the store and save on change. Messages can contain personal or health
+information, so decide whether you want them on the device at all.
+
+```ts
+import { type ChatAdapter, createChat, type Message } from "@widgo/react";
+
+function createPersistedChat(adapter: ChatAdapter) {
+  const KEY = "widgo-chat";
+  const saved = sessionStorage.getItem(KEY);
+  const chat = createChat({
+    adapter,
+    initialMessages: saved ? (JSON.parse(saved) as Message[]) : [],
+  });
+  chat.subscribe(() => {
+    const done = chat.getState().messages.filter((m) => m.status === "done");
+    sessionStorage.setItem(KEY, JSON.stringify(done));
+  });
+  return chat;
+}
+```
+
+Call it on the client (for example inside `useState(() => ...)`) and pass the
+result as `<ChatWidget chat={chat} />`.
+
+### A dismissible notice
+
+Any content can go in a slot. This one is a notice in `top`:
+
+```tsx
+function Notice() {
+  const [hidden, setHidden] = useState(false);
+  if (hidden) return null;
+  return (
+    <p>
+      Replies are generated and can be wrong.{" "}
+      <button type="button" onClick={() => setHidden(true)}>
+        Dismiss
+      </button>
+    </p>
+  );
+}
+
+<ChatWidget adapter={adapter} top={<Notice />} />;
+```
+
+## Accessibility
+
+- The launcher is a button with `aria-expanded` and `aria-controls`. The
+  panel is a `<dialog>` labelled by its title.
+- Focus moves to the composer on open (not on touch devices, so the keyboard
+  doesn't cover the panel) and returns to the launcher on close.
+- Esc closes the panel when focus is inside it. When expanded, the first Esc
+  collapses it. Enter sends, Shift+Enter adds a newline.
+- Below 640px the panel opens as a fullscreen modal: focus is contained and
+  the page behind it is inert.
+- A polite live region announces each assistant reply once it is complete, so
+  screen readers don't read every streamed word. Thinking labels are announced
+  at most once every 1.5 seconds.
+- With `prefers-reduced-motion: reduce`, only opacity animates. Borders and
+  focus rings stay visible in forced-colors mode.
+
+## Browser support
+
+Current evergreen browsers. The widget uses `<dialog>`, `:has()` and
+`light-dark()`. React 18.2 or newer is required.
+
+## Size
+
+Gzipped, measured by `pnpm size`:
+
+| Entry                     | Size    | Budget |
+| ------------------------- | ------- | ------ |
+| `@widgo/react`            | 5.24 KB | 12 KB  |
+| `@widgo/react/adapters`   | 801 B   | 1 KB   |
+| `@widgo/react/markdown`   | 995 B   | 2.5 KB |
+| `@widgo/react/styles.css` | 2.82 KB | 4 KB   |
+
+No runtime dependencies. `react` and `react-dom` are peers.
+
+## License
+
+MIT
