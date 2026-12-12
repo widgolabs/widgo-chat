@@ -55,7 +55,7 @@ export const Message: NamedExoticComponent<MessageProps & RefAttributes<HTMLDivE
           ) : (
             <Text text={message.content} />
           ))}
-        {status === "pending" && (
+        {(status === "pending" || (status === "thinking" && !message.label)) && (
           <span data-widgo-typing="" aria-hidden="true">
             <i />
             <i />

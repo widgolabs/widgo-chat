@@ -104,6 +104,18 @@ describe("Messages", () => {
     );
   });
 
+  it("keeps the typing element while thinking without a label", async () => {
+    const { chat, emit } = make();
+    const { container } = render(<List chat={chat} />);
+    act(() => chat.send("hi"));
+    await act(async () => emit({ type: "status", label: "" }));
+    await settle();
+    const message = container.querySelectorAll("[data-widgo-message]")[1];
+    expect(message?.getAttribute("data-status")).toBe("thinking");
+    expect(message?.querySelector("[data-widgo-typing]")).toBeTruthy();
+    expect(message?.querySelector("[data-widgo-label]")).toBeNull();
+  });
+
   it("renders user text and assistant text as linkified plain text", () => {
     const { chat } = make([msg({ id: "a", content: "see https://example.com/x now" })]);
     render(<List chat={chat} />);
