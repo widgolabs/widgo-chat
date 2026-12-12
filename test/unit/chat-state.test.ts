@@ -110,16 +110,6 @@ describe("chat state", () => {
     chat.close();
     expect(l).toHaveBeenCalledTimes(1);
   });
-
-  it("send/stop/retry/dispose are inert until the stream runner exists", () => {
-    const chat = make();
-    const before = chat.getState();
-    chat.send("x");
-    chat.stop();
-    chat.retry();
-    chat.dispose();
-    expect(chat.getState()).toBe(before);
-  });
 });
 
 describe("createId", () => {

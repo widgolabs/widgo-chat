@@ -55,4 +55,6 @@ export type CreateChatOptions = {
   adapter: ChatAdapter;
   initialMessages?: Message[];
   metadata?: Record<string, unknown>;
+  /** @internal Defers a buffered text flush; defaults to requestAnimationFrame. Tests inject their own. */
+  schedule?: (flush: () => void) => void;
 };
