@@ -184,6 +184,14 @@
   opacity: 0;
   transform: translateY(4px);
 }
+/* Markdown output is block-shaped: the message's pre-wrap would double every newline. */
+[data-widgo-md] {
+  white-space: normal;
+}
+[data-widgo-md] pre {
+  white-space: pre;
+  overflow-x: auto;
+}
 
 [data-widgo-typing] {
   display: inline-flex;
@@ -360,6 +368,31 @@
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+[data-styled="true"] [data-widgo-md] :is(p, ul, ol, pre) {
+  margin-block: 0 8px;
+}
+[data-styled="true"] [data-widgo-md] > :last-child {
+  margin-block-end: 0;
+}
+[data-styled="true"] [data-widgo-md] :is(ul, ol) {
+  padding-inline-start: 20px;
+}
+[data-styled="true"] [data-widgo-md] code {
+  padding-inline: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--widgo-fg) 8%, transparent);
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+}
+[data-styled="true"] [data-widgo-md] pre {
+  padding: 8px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--widgo-fg) 6%, transparent);
+}
+[data-styled="true"] [data-widgo-md] pre code {
+  padding: 0;
+  background: none;
 }
 [data-styled="true"] [data-widgo-message][data-status="streaming"]::after {
   content: "";
