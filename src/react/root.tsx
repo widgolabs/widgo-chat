@@ -35,6 +35,7 @@ export const Root: ForwardRefExoticComponent<RootProps & RefAttributes<HTMLDivEl
     const open = useChat(chat, (s) => s.open);
     const expanded = useChat(chat, (s) => s.expanded);
     const status = useChat(chat, (s) => s.status);
+    const unread = useChat(chat, (s) => s.unread);
 
     // Unmounting ends any in-flight request.
     useEffect(() => () => chat.dispose(), [chat]);
@@ -68,6 +69,7 @@ export const Root: ForwardRefExoticComponent<RootProps & RefAttributes<HTMLDivEl
           data-status={status}
           data-expanded={expanded ? "" : undefined}
           data-fullscreen={fullscreen ? "" : undefined}
+          data-unread={unread > 0 ? unread : undefined}
         >
           {children}
         </div>

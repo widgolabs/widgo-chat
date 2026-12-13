@@ -29,7 +29,9 @@ test.describe("widget", () => {
   test("streams a reply: thinking label, then text, then done", async ({ page }) => {
     await openPanel(page);
     await send(page, "hi");
-    await expect(page.locator("[data-widgo-label]")).toHaveText("Searching schedules…");
+    await expect(page.locator("[data-widgo-label]:not([data-leaving])")).toHaveText(
+      "Searching schedules…",
+    );
     const reply = page.locator('[data-widgo-message][data-role="assistant"]');
     await expect(reply).toHaveAttribute("data-status", "done");
     await expect(reply).toContainText("City Hospital");
@@ -85,6 +87,105 @@ test.describe("widget", () => {
       .toBeGreaterThanOrEqual(viewport.width - 1);
     await expect(launcher(page)).toBeHidden();
   });
+});
+
+test.describe("unread badge and popups", () => {
+  const popups = (page: Page) => page.locator("[data-widgo-popup]");
+  const badge = (page: Page) => page.locator("[data-widgo-badge]");
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/");
+    await page.locator("#greet").click();
+  });
+
+  test("a proactive greeting shows a badge that clears when the chat opens", async ({ page }) => {
+    await expect(badge(page)).toHaveText("1");
+    await expect(root(page)).toHaveAttribute("data-unread", "1");
+    await expect(launcher(page)).toHaveAttribute("aria-label", "Open chat, 1 unread");
+    await page.locator("#greet").click();
+    await expect(badge(page)).toHaveText("2");
+    await openPanel(page);
+    await expect(badge(page)).toHaveCount(0);
+    await expect(root(page)).not.toHaveAttribute("data-unread", /.*/);
+  });
+
+  test("a popup previews the greeting as plain text and opens the chat", async ({ page }) => {
+    await expect(popups(page)).toHaveCount(1);
+    const preview = page.locator("[data-widgo-preview]");
+    await expect(preview).toBeVisible();
+    await expect(preview).toHaveText(/^Hi there! Looking for visiting hours\?/);
+    await expect(preview).not.toContainText("**");
+    await expect(popups(page)).toHaveAttribute("data-state", "open");
+    await preview.click();
+    await expect(panel(page)).toHaveAttribute("data-state", "open");
+    await expect(popups(page)).toHaveCount(0);
+    await expect(page.locator('[data-widgo-message][data-role="assistant"]')).toContainText(
+      "Looking for visiting hours?",
+    );
+  });
+
+  test("the × dismisses a popup but keeps the badge", async ({ page }) => {
+    await expect(popups(page)).toHaveAttribute("data-state", "open");
+    await page.locator("[data-widgo-dismiss]").click();
+    await expect(popups(page)).toHaveCount(0);
+    await expect(badge(page)).toHaveText("1");
+    await expect(panel(page)).toHaveAttribute("data-state", "closed");
+  });
+
+  test("the popup sits above the launcher without covering it", async ({ page }) => {
+    await expect(popups(page)).toHaveAttribute("data-state", "open");
+    const btn = await launcher(page).boundingBox();
+    if (!btn) throw new Error("no launcher box");
+    // Polled: the popup rises into place, so it may still be settling.
+    await expect
+      .poll(async () => {
+        const box = await popups(page).boundingBox();
+        return box ? box.y + box.height : Number.POSITIVE_INFINITY;
+      })
+      .toBeLessThanOrEqual(btn.y);
+    const pop = await popups(page).boundingBox();
+    const viewport = page.viewportSize();
+    if (!pop || !viewport) throw new Error("no boxes");
+    expect(pop.x).toBeGreaterThanOrEqual(0);
+    expect(pop.x + pop.width).toBeLessThanOrEqual(viewport.width);
+  });
+});
+
+test.describe("popups at the start edge and in RTL", () => {
+  for (const query of ["?position=start", "?dir=rtl"]) {
+    test(`sit above the launcher on its side (${query})`, async ({ page }) => {
+      await page.goto(`/${query}`);
+      await page.locator("#greet").click();
+      const popups = page.locator("[data-widgo-popup]");
+      await expect(popups).toHaveAttribute("data-state", "open");
+      const btn = await launcher(page).boundingBox();
+      const viewport = page.viewportSize();
+      if (!btn || !viewport) throw new Error("no boxes");
+      await expect
+        .poll(async () => {
+          const box = await popups.boundingBox();
+          return box ? box.y + box.height : Number.POSITIVE_INFINITY;
+        })
+        .toBeLessThanOrEqual(btn.y);
+      const pop = await popups.boundingBox();
+      if (!pop) throw new Error("no popup box");
+      // Both hug the left edge.
+      expect(btn.x).toBeLessThan(viewport.width / 2);
+      expect(Math.abs(pop.x - btn.x)).toBeLessThanOrEqual(1);
+    });
+  }
+});
+
+test("Esc on a focused popup dismisses it and returns focus to the launcher", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#greet").click();
+  const preview = page.locator("[data-widgo-preview]");
+  await expect(page.locator("[data-widgo-popup]")).toHaveAttribute("data-state", "open");
+  await preview.focus();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-widgo-popup]")).toHaveCount(0);
+  await expect(launcher(page)).toBeFocused();
+  await expect(page.locator("[data-widgo-badge]")).toHaveText("1");
 });
 
 test.describe("under hostile host CSS", () => {

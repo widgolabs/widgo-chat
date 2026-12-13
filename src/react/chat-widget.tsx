@@ -7,6 +7,7 @@ import { Close, Expand, Header, Title } from "./header";
 import { Launcher } from "./launcher";
 import { Messages } from "./messages";
 import { Panel } from "./panel";
+import { Popups } from "./popups";
 import { Root } from "./root";
 import { useChat } from "./use-chat";
 
@@ -26,6 +27,8 @@ export type ChatWidgetProps = Source & {
   /** Forces a colour scheme; without it the widget follows the OS. */
   theme?: "light" | "dark";
   className?: string;
+  /** Previews of replies that arrive while the panel is closed. Default true. */
+  popups?: boolean;
 };
 
 const icon = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor" };
@@ -46,6 +49,26 @@ function Suggestions({ chat, items }: { chat: ChatStore; items: string[] }) {
         </button>
       ))}
     </div>
+  );
+}
+
+function ExpandIcon({ chat }: { chat: ChatStore }) {
+  const expanded = useChat(chat, (s) => s.expanded);
+  return (
+    <svg
+      {...icon}
+      {...stroke}
+      aria-hidden="true"
+      data-widgo-icon={expanded ? "collapse" : "expand"}
+    >
+      <path
+        d={
+          expanded
+            ? "M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"
+            : "M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"
+        }
+      />
+    </svg>
   );
 }
 
@@ -70,9 +93,14 @@ export function ChatWidget(props: ChatWidgetProps): React.JSX.Element {
       className={props.className}
       data-theme={props.theme}
     >
+      {props.popups !== false && <Popups />}
       <Launcher>
-        <svg {...icon} {...stroke} aria-hidden="true">
+        {/* Both stay mounted so CSS can cross-fade them on the root's data-state. */}
+        <svg {...icon} {...stroke} aria-hidden="true" data-widgo-icon="open">
           <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12Z" />
+        </svg>
+        <svg {...icon} {...stroke} aria-hidden="true" data-widgo-icon="close">
+          <path d="M18 6 6 18M6 6l12 12" />
         </svg>
       </Launcher>
       <Panel>
@@ -80,9 +108,7 @@ export function ChatWidget(props: ChatWidgetProps): React.JSX.Element {
           {avatar && <Avatar chat={chat} avatar={avatar} />}
           <Title>{title}</Title>
           <Expand>
-            <svg {...icon} {...stroke} aria-hidden="true">
-              <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
-            </svg>
+            <ExpandIcon chat={chat} />
           </Expand>
           <Close>
             <svg {...icon} {...stroke} aria-hidden="true">

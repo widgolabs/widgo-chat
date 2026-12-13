@@ -23,7 +23,7 @@ Change behaviour only by changing the spec first, in the same PR.
    | `index`      | 12 KB  |
    | `adapters`   | 1 KB   |
    | `markdown`   | 2.5 KB |
-   | `styles.css` | 4 KB   |
+   | `styles.css` | 5 KB   |
 
 2. **Zero runtime dependencies.** `react` and `react-dom` are peers only.
    Adding to `dependencies` requires an owner decision.

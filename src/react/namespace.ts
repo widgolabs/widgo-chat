@@ -5,6 +5,7 @@ import { Launcher } from "./launcher";
 import { Message } from "./message";
 import { Messages } from "./messages";
 import { Panel } from "./panel";
+import { Popups } from "./popups";
 import { Root } from "./root";
 
 /** The store type, merged with the namespace so `Chat` names both. */
@@ -22,6 +23,7 @@ export const Chat: {
   Messages: typeof Messages;
   Message: typeof Message;
   Composer: typeof Composer;
+  Popups: typeof Popups;
 } = {
   Root: Root,
   Launcher: Launcher,
@@ -33,4 +35,5 @@ export const Chat: {
   Messages: Messages,
   Message: Message,
   Composer: Composer,
+  Popups: Popups,
 };

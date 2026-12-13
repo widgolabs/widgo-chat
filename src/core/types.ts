@@ -16,6 +16,8 @@ export type ChatState = {
   expanded: boolean;
   status: Status;
   messages: Message[];
+  /** Assistant messages finished while closed; 0 again on open() and reset(). */
+  unread: number;
 };
 
 export type ChatChunk =

@@ -54,7 +54,9 @@ describe("styles.css", () => {
     // Zero specificity: a host class on the root wins whatever the stylesheet order.
     for (const r of rules) {
       if (r.selector === ":where([data-widgo-root])") continue;
-      expect(r.body, r.selector).not.toMatch(/--widgo-(accent|bg|fg|muted|border|radius|font)\s*:/);
+      expect(r.body, r.selector).not.toMatch(
+        /--widgo-(accent|bg|fg|muted|border|radius|font|surface|shadow|launcher(?:-fg)?)\s*:/,
+      );
     }
     const tokens = {
       accent: undefined,
@@ -62,7 +64,7 @@ describe("styles.css", () => {
       fg: undefined,
       muted: undefined,
       border: undefined,
-      radius: "16px",
+      radius: "20px",
       font: undefined,
       width: "380px",
       height: "min(640px, 100dvh - 32px)",
@@ -70,6 +72,10 @@ describe("styles.css", () => {
       z: "2147483000",
       ease: "cubic-bezier(.32, .72, 0, 1)",
       "composer-max": "160px",
+      surface: undefined,
+      shadow: undefined,
+      launcher: undefined,
+      "launcher-fg": undefined,
     } as const;
     for (const [name, value] of Object.entries(tokens)) {
       const v = decl(root, `--widgo-${name}`);
@@ -246,10 +252,16 @@ describe("styles.css", () => {
     expect(reduced.some((r) => has(r, "[data-widgo-md]") && has(r, "::after"))).toBe(true);
   });
 
-  it("dims the empty-input send button no lower than 0.5 so it keeps 3:1 contrast", () => {
-    const dim = find((r) => has(r, ":placeholder-shown") && has(r, "[data-widgo-send]"));
-    expect(dim.length).toBeGreaterThan(0);
-    for (const r of dim) expect(Number(decl(r.body, "opacity"))).toBeGreaterThanOrEqual(0.5);
+  it("quiets the empty-input send button: muted icon, no pointer, no press", () => {
+    const sel = "[data-widgo-input]:placeholder-shown";
+    const quiet = find((r) => has(r, sel) && has(r, "[data-widgo-send]") && !has(r, ":active"));
+    const body = quiet.map((r) => r.body).join(";");
+    // The muted token keeps 4.5:1 on the field, so the inactive icon stays legible.
+    expect(decl(body, "color")).toBe("var(--widgo-muted)");
+    expect(decl(body, "cursor")).toBe("default");
+    expect(decl(body, "opacity")).toBeUndefined();
+    const press = find((r) => has(r, sel) && has(r, "[data-widgo-send]") && has(r, ":active"));
+    expect(press.some((r) => decl(r.body, "transform") === "none")).toBe(true);
   });
 
   it("puts a 2px accent focus ring on :focus-visible", () => {
@@ -265,14 +277,100 @@ describe("styles.css", () => {
         expect(outline && none.test(outline), r.selector).toBeFalsy();
       }
     }
+    // The composer is drawn as the field, so the ring goes around it while the input is focused.
     const input = find(
       (r) => has(r, "[data-widgo-input]") && has(r, ":focus-visible") && has(r, styled),
     );
-    expect(input.some((r) => /2px solid var\(--widgo-accent\)/.test(r.body))).toBe(true);
+    // A calm accent edge and halo, with a transparent outline that forced colors paints.
+    expect(
+      input.some(
+        (r) =>
+          has(r, "[data-widgo-composer]:has(") &&
+          /outline:\s*2px solid transparent/.test(r.body) &&
+          /box-shadow:[^;]*var\(--widgo-accent\)/.test(r.body),
+      ),
+    ).toBe(true);
+    // The input keeps an outline of its own (transparent, so forced colors still paint it).
+    expect(
+      input.some((r) => !has(r, ":has(") && /outline:\s*2px solid transparent/.test(r.body)),
+    ).toBe(true);
     const forced = find((r) => r.at.includes("@media (forced-colors: active)"));
     expect(
       forced.some((r) => has(r, "[data-widgo-input]:focus-visible") && /outline/.test(r.body)),
     ).toBe(true);
+  });
+
+  it("styles the badge and popups under the styled scope", () => {
+    for (const part of ["badge", "popup", "preview", "dismiss"]) {
+      expect(find((x) => has(x, `${styled} [data-widgo-${part}]`)).length, part).toBeGreaterThan(0);
+    }
+  });
+
+  it("keeps the badge out of the launcher's layout and its digits a fixed width", () => {
+    const badge = find((r) => r.selector === "[data-widgo-badge]" && r.at.length === 0)
+      .map((r) => r.body)
+      .join(";");
+    expect(decl(badge, "position")).toBe("absolute");
+    const styledBadge = find((r) => has(r, `${styled} [data-widgo-badge]`))
+      .map((r) => r.body)
+      .join(";");
+    expect(decl(styledBadge, "font-variant-numeric")).toBe("tabular-nums");
+  });
+
+  it("stacks popups above the launcher, following position, and clamps previews to 2 lines", () => {
+    const stack = find((r) => r.selector === "[data-widgo-popups]" && r.at.length === 0)
+      .map((r) => r.body)
+      .join(";");
+    expect(decl(stack, "position")).toBe("fixed");
+    expect(decl(stack, "bottom")).toMatch(/var\(--widgo-offset\)/);
+    expect(decl(stack, "inset-inline-end")).toBe("var(--widgo-offset)");
+    expect(
+      find((r) => has(r, '[data-position="start"]') && has(r, "[data-widgo-popups]")).length,
+    ).toBeGreaterThan(0);
+    const preview = find((r) => has(r, "[data-widgo-preview]"))
+      .map((r) => r.body)
+      .join(";");
+    expect(decl(preview, "-webkit-line-clamp")).toBe("2");
+  });
+
+  it("lets a popup leave faster than it arrived", () => {
+    const longest = (selector: string) => {
+      const body = find((r) => r.selector === selector && r.at.length === 0)
+        .map((r) => r.body)
+        .join(";");
+      const times = (decl(body, "transition") ?? "").match(/[\d.]+m?s\b/g) ?? [];
+      return Math.max(...times.map(ms));
+    };
+    const enter = longest('[data-widgo-popup][data-state="open"]');
+    const exit = longest("[data-widgo-popup]");
+    expect(exit).toBeGreaterThan(0);
+    expect(enter).toBeGreaterThan(exit);
+  });
+
+  it("presses the launcher to 0.97 and blurs the closed panel slightly", () => {
+    const press = find((r) => has(r, "[data-widgo-launcher]") && has(r, ":active"));
+    expect(press.some((r) => decl(r.body, "transform") === "scale(0.97)")).toBe(true);
+    const closed = find((r) => has(r, '[data-widgo-panel][data-state="closed"]'))
+      .map((r) => r.body)
+      .join(";");
+    expect(decl(closed, "filter")).toMatch(/blur\(/);
+  });
+
+  it("stops badge, popup and icon motion under reduced motion, and borders them in forced colors", () => {
+    const reduced = find((r) => r.at.includes("@media (prefers-reduced-motion: reduce)"));
+    for (const part of [
+      "[data-widgo-popup]",
+      "[data-widgo-badge]",
+      "[data-widgo-icon]",
+      "[data-widgo-orb]",
+    ]) {
+      expect(
+        reduced.some((r) => has(r, part)),
+        part,
+      ).toBe(true);
+    }
+    const forced = find((r) => r.at.includes("@media (forced-colors: active)"));
+    expect(forced.some((r) => has(r, "[data-widgo-popup]") && /border/.test(r.body))).toBe(true);
   });
 
   it("uses logical inline spacing and mirrors the panel origin in RTL", () => {
@@ -290,5 +388,63 @@ describe("styles.css", () => {
     expect(decl(panel.map((r) => r.body).join(";"), "transform-origin")).toMatch(/var\(/);
     const rtl = find((r) => has(r, ":dir(rtl)"));
     expect(rtl.some((r) => /--widgo-origin-x/.test(r.body))).toBe(true);
+  });
+
+  it("draws a morphing, turning, breathing orb and hides the dots behind it when styled", () => {
+    for (const k of ["widgo-morph", "widgo-turn", "widgo-breathe"]) {
+      expect(code, k).toMatch(new RegExp(`@keyframes ${k}\\b`));
+    }
+    const orb = find((r) => has(r, `${styled} [data-widgo-orb]`))
+      .map((r) => r.body)
+      .join(";");
+    expect(decl(orb, "width")).toBe("14px");
+    expect(decl(orb, "background")).toMatch(/radial-gradient/);
+    expect(decl(orb, "animation")).toMatch(/widgo-morph/);
+    const dots = find((r) => has(r, `${styled} [data-widgo-thinking] [data-widgo-typing]`));
+    expect(dots.some((r) => decl(r.body, "display") === "none")).toBe(true);
+  });
+
+  it("ticks labels through one clipped cell, the old one leaving faster than the new arrives", () => {
+    const ticker = find((r) => r.selector === "[data-widgo-ticker]")
+      .map((r) => r.body)
+      .join(";");
+    expect(decl(ticker, "overflow")).toBe("hidden");
+    const enter = find((r) => r.selector === "[data-widgo-ticker] > [data-widgo-label]")
+      .map((r) => r.body)
+      .join(";");
+    const exit = find(
+      (r) => r.selector === "[data-widgo-ticker] > [data-widgo-label][data-leaving]",
+    )
+      .map((r) => r.body)
+      .join(";");
+    expect(decl(enter, "animation")).toMatch(/widgo-tick-in/);
+    expect(decl(exit, "animation")).toMatch(/widgo-tick-out/);
+    const time = (a?: string) => ms(a?.match(/[\d.]+m?s\b/)?.[0] ?? "0");
+    expect(time(decl(exit, "animation"))).toBeLessThan(time(decl(enter, "animation")));
+    const reduced = find((r) => r.at.includes("@media (prefers-reduced-motion: reduce)"));
+    expect(reduced.some((r) => has(r, "[data-widgo-label]") && /widgo-fade/.test(r.body))).toBe(
+      true,
+    );
+  });
+
+  it("fades the streaming caret softly rather than blinking it", () => {
+    const caret = find((r) => has(r, '[data-status="streaming"]') && has(r, "::after"))
+      .map((r) => r.body)
+      .join(";");
+    expect(decl(caret, "animation")).toMatch(/widgo-caret .*ease-in-out/);
+    expect(decl(caret, "animation")).not.toMatch(/steps\(/);
+    expect(decl(caret, "border-radius")).toBe("999px");
+  });
+
+  it("keeps the badge and launcher off the page colour", () => {
+    const badge = find((r) => has(r, `${styled} [data-widgo-badge]`))
+      .map((r) => r.body)
+      .join(";");
+    expect(badge).not.toMatch(/var\(--widgo-bg\)/);
+    expect(decl(badge, "background")).toBe("var(--widgo-launcher-fg)");
+    const launcher = find((r) => r.selector === `${styled} [data-widgo-launcher]`)
+      .map((r) => r.body)
+      .join(";");
+    expect(decl(launcher, "background")).toBe("var(--widgo-launcher)");
   });
 });

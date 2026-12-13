@@ -82,13 +82,26 @@ export const Composer: ForwardRefExoticComponent<ComposerProps & RefAttributes<H
           aria-label={busy ? labels.stop : labels.send}
           onClick={busy ? () => chat.stop() : undefined}
         >
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor">
-            {busy ? (
-              <rect x="6" y="6" width="12" height="12" rx="2" />
-            ) : (
-              <path d="M12 4l7 8h-4.5v8h-5v-8H5z" />
-            )}
-          </svg>
+          {busy ? (
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="currentColor">
+              <rect x="6" y="6" width="12" height="12" rx="2.5" />
+            </svg>
+          ) : (
+            // Stroked like the header icons, not a filled block arrow.
+            <svg
+              viewBox="0 0 24 24"
+              width="18"
+              height="18"
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.25"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
+            </svg>
+          )}
         </button>
       </form>
     );

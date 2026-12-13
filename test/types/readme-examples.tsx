@@ -160,3 +160,17 @@ export async function POST(request: Request): Promise<Response> {
   });
   return new Response(body, { headers: { "content-type": "text/event-stream" } });
 }
+
+// README: Unread badge and message popups.
+const greeted = createChat({ adapter: fetchSSE("/api/chat") });
+
+export function Support(): React.JSX.Element {
+  useEffect(() => {
+    const timer = setTimeout(
+      () => greeted.push({ role: "assistant", content: "Hi! Need help finding a ward?" }),
+      20_000,
+    );
+    return () => clearTimeout(timer);
+  }, []);
+  return <ChatWidget chat={greeted} labels={{ unread: "{n} new: {open}" }} />;
+}

@@ -23,6 +23,22 @@ describe("ChatWidget", () => {
     );
   });
 
+  it("keeps both launcher icons mounted so CSS can cross-fade them", () => {
+    render(<ChatWidget adapter={controlled().adapter} />);
+    const icons = [...document.querySelectorAll("[data-widgo-launcher] [data-widgo-icon]")];
+    expect(icons.map((i) => i.getAttribute("data-widgo-icon"))).toEqual(["open", "close"]);
+    for (const i of icons) expect(i.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("draws outward arrows to expand and inward arrows to collapse", () => {
+    const chat = createChat({ adapter: controlled().adapter });
+    render(<ChatWidget chat={chat} />);
+    const icon = () => q("[data-widgo-expand] [data-widgo-icon]")?.getAttribute("data-widgo-icon");
+    expect(icon()).toBe("expand");
+    act(() => chat.expand(true));
+    expect(icon()).toBe("collapse");
+  });
+
   it("falls back to an accessible title of Chat", () => {
     render(<ChatWidget adapter={controlled().adapter} />);
     expect(q("[data-widgo-title]")?.textContent).toBe("Chat");
@@ -145,6 +161,7 @@ describe("public API", () => {
         "Message",
         "Messages",
         "Panel",
+        "Popups",
         "Root",
         "Title",
       ].sort(),

@@ -117,6 +117,49 @@ describe("Messages", () => {
     expect(message?.querySelector("[data-widgo-label]")).toBeNull();
   });
 
+  it("puts a thinking orb before the dots while pending and before the label while thinking", async () => {
+    const { chat, emit } = make();
+    const { container } = render(<List chat={chat} />);
+    act(() => chat.send("hi"));
+    const status = () => container.querySelector("[data-widgo-message] [data-widgo-thinking]");
+    expect(status()?.querySelector("[data-widgo-orb]")?.getAttribute("aria-hidden")).toBe("true");
+    expect(status()?.querySelector("[data-widgo-typing]")).toBeTruthy();
+    await act(async () => emit({ type: "status", label: "Searching" }));
+    await settle();
+    expect(status()?.querySelector("[data-widgo-orb]")).toBeTruthy();
+    expect(status()?.querySelector("[data-widgo-ticker] [data-widgo-label]")?.textContent).toBe(
+      "Searching",
+    );
+    await act(async () => emit("text"));
+    await settle();
+    expect(status()).toBeNull();
+  });
+
+  it("ticks from one label to the next, keeping the old one briefly on its way out", async () => {
+    const { chat, emit } = make();
+    const { container } = render(<List chat={chat} />);
+    act(() => chat.send("hi"));
+    await act(async () => emit({ type: "status", label: "Searching" }));
+    await settle();
+    vi.useFakeTimers();
+    await act(async () => {
+      emit({ type: "status", label: "Reading" });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    const labels = () =>
+      [...container.querySelectorAll("[data-widgo-ticker] [data-widgo-label]")].map((e) => ({
+        text: e.textContent,
+        leaving: e.hasAttribute("data-leaving"),
+        hidden: e.getAttribute("aria-hidden"),
+      }));
+    expect(labels()).toEqual([
+      { text: "Reading", leaving: false, hidden: null },
+      { text: "Searching", leaving: true, hidden: "true" },
+    ]);
+    act(() => vi.advanceTimersByTime(400));
+    expect(labels()).toEqual([{ text: "Reading", leaving: false, hidden: null }]);
+  });
+
   it("renders user text and assistant text as linkified plain text", () => {
     const { chat } = make([msg({ id: "a", content: "see https://example.com/x now" })]);
     render(<List chat={chat} />);

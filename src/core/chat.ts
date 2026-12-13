@@ -22,6 +22,7 @@ export function createChat(options: CreateChatOptions): Chat {
     expanded: false,
     status: "idle",
     messages: options.initialMessages ? [...options.initialMessages] : [],
+    unread: 0,
   };
   const listeners = new Set<() => void>();
   // The only run whose output may touch state. Stop, reset, dispose and a finished
@@ -35,6 +36,11 @@ export function createChat(options: CreateChatOptions): Chat {
     state = { ...state, ...patch };
     for (const l of [...listeners]) l();
   };
+
+  // An assistant message reaching "done" while closed is unread; folded into the same commit.
+  // One with no visible text has nothing to read, so it neither counts nor pops up.
+  const unread = (content: string): Partial<ChatState> =>
+    state.open || content.trim() === "" ? {} : { unread: state.unread + 1 };
 
   const patchMessage = (
     id: string,
@@ -74,10 +80,11 @@ export function createChat(options: CreateChatOptions): Chat {
     run.buffer = "";
     current = null;
     if (abort) run.controller.abort();
+    const content = (state.messages.find((m) => m.id === run.assistantId)?.content ?? "") + text;
     patchMessage(
       run.assistantId,
-      (m) => ({ ...patch, content: m.content + text, label: undefined }),
-      { status },
+      () => ({ ...patch, content, label: undefined }),
+      patch.status === "done" ? { status, ...unread(content) } : { status },
     );
   };
 
@@ -158,12 +165,14 @@ export function createChat(options: CreateChatOptions): Chat {
         listeners.delete(listener);
       };
     },
-    open: () => set({ open: true }),
+    open: () => set({ open: true, unread: 0 }),
     close: () => set({ open: false, expanded: false }),
-    toggle: () => (state.open ? set({ open: false, expanded: false }) : set({ open: true })),
+    toggle: () =>
+      state.open ? set({ open: false, expanded: false }) : set({ open: true, unread: 0 }),
     expand: (on) => set({ expanded: on ?? !state.expanded }),
     push(m) {
       set({
+        ...(m.role === "assistant" ? unread(m.content) : {}),
         messages: [
           ...state.messages,
           { ...m, id: createId(), status: "done", createdAt: Date.now() },
@@ -172,7 +181,7 @@ export function createChat(options: CreateChatOptions): Chat {
     },
     reset() {
       abortCurrent();
-      set({ messages: [], status: "idle" });
+      set({ messages: [], status: "idle", unread: 0 });
     },
     send(text) {
       if (text.trim() === "" || !canStart()) return;

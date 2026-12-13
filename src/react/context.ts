@@ -10,6 +10,12 @@ export type Labels = {
   stop: string;
   placeholder: string;
   retry: string;
+  /**
+   * Added to the launcher's name while messages are unread; `{n}` is the count. It follows
+   * `open` after ", ", unless it contains `{open}` to place the open label itself.
+   */
+  unread: string;
+  dismiss: string;
 };
 
 export const defaultLabels: Labels = {
@@ -21,6 +27,8 @@ export const defaultLabels: Labels = {
   stop: "Stop",
   placeholder: "Type a message…",
   retry: "Retry",
+  unread: "{n} unread",
+  dismiss: "Dismiss",
 };
 
 export type ChatContextValue = {

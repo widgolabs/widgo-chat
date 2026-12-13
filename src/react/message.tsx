@@ -13,6 +13,7 @@ import {
 import type { Message as MessageType } from "../core/types";
 import { useChatContext } from "./context";
 import { Text } from "./text";
+import { Thinking } from "./thinking";
 
 export type MessageProps = {
   message: MessageType;
@@ -56,14 +57,7 @@ export const Message: NamedExoticComponent<MessageProps & RefAttributes<HTMLDivE
           ) : (
             <Text text={message.content} />
           ))}
-        {(status === "pending" || (status === "thinking" && !message.label)) && (
-          <span data-widgo-typing="" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </span>
-        )}
-        {status === "thinking" && message.label && <span data-widgo-label="">{message.label}</span>}
+        {(status === "pending" || status === "thinking") && <Thinking label={message.label} />}
         {status === "error" && (
           <span data-widgo-error="">
             {message.error}

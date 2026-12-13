@@ -18,6 +18,7 @@ describe("chat state", () => {
       expanded: false,
       status: "idle",
       messages: [],
+      unread: 0,
     });
   });
 
