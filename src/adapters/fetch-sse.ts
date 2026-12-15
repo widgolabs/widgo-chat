@@ -12,6 +12,8 @@ const PAYLOAD = new Map<unknown, string>([
 function isChatChunk(value: unknown): value is ChatChunk {
   if (typeof value !== "object" || value === null) return false;
   const chunk = value as Record<string, unknown>;
+  // Options and suggestions carry an array rather than the single string field of the others.
+  if (chunk.type === "options" || chunk.type === "suggestions") return Array.isArray(chunk.items);
   const field = PAYLOAD.get(chunk.type);
   return field !== undefined && typeof chunk[field] === "string";
 }

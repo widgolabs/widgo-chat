@@ -21,9 +21,8 @@
   --widgo-launcher-fg: light-dark(var(--widgo-accent-fg), #fafafa);
   /* Floating surfaces: a crisp hairline, then balanced diffuse layers. */
   --widgo-shadow:
-    0 0 0 1px light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.1)),
-    0 1px 2px rgb(0 0 0 / 0.04), 0 6px 16px -4px rgb(0 0 0 / 0.08),
-    0 20px 40px -12px rgb(0 0 0 / 0.16), 0 40px 80px -32px rgb(0 0 0 / 0.16);
+    0 0 0 1px light-dark(#00000012, #ffffff1a), 0 1px 2px #0000000a, 0 6px 16px -4px #00000014,
+    0 20px 40px -12px #00000029, 0 40px 80px -32px #00000029;
   --widgo-radius: 20px;
   --widgo-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --widgo-width: 380px;
@@ -32,6 +31,27 @@
   --widgo-z: 2147483000;
   --widgo-ease: cubic-bezier(0.32, 0.72, 0, 1);
   --widgo-composer-max: 160px;
+  /* The aura behind the composer in the glow surface. */
+  --widgo-glow: light-dark(#7aa7ff, #4f7cff);
+  /* The panel and its floating cards. Hosts may replace it with a colour or a gradient, but then
+     the text contrast is their call. light-dark() cannot hold an image, so `[data-panel-bg]`
+     picks the raw value per theme instead (see below). */
+  --widgo-panel-bg: light-dark(
+    var(--widgo-panel-bg-light, var(--widgo-bg)),
+    var(--widgo-panel-bg-dark, var(--widgo-bg))
+  );
+}
+/* A gradient (or any image) needs the theme picked by a rule, not by light-dark(). */
+[data-widgo-root][data-panel-bg="image"] {
+  --widgo-panel-bg: var(--widgo-panel-bg-light, var(--widgo-bg));
+}
+[data-widgo-root][data-panel-bg="image"][data-theme="dark"] {
+  --widgo-panel-bg: var(--widgo-panel-bg-dark, var(--widgo-bg));
+}
+@media (prefers-color-scheme: dark) {
+  [data-widgo-root][data-panel-bg="image"]:not([data-theme]) {
+    --widgo-panel-bg: var(--widgo-panel-bg-dark, var(--widgo-bg));
+  }
 }
 [data-widgo-root][data-theme="light"] {
   color-scheme: light;
@@ -49,20 +69,49 @@
     [data-widgo-panel],
     [data-widgo-header],
     [data-widgo-title],
+    [data-widgo-title-badge],
     [data-widgo-avatar],
+    [data-widgo-avatar-image],
+    [data-widgo-avatar-initials],
+    [data-widgo-avatar-fallback],
+    [data-widgo-message-avatar],
     [data-widgo-close],
     [data-widgo-expand],
+    [data-widgo-back],
+    [data-widgo-menu-anchor],
+    [data-widgo-menu-trigger],
+    [data-widgo-menu],
+    [data-widgo-menuitem],
+    [data-widgo-sheet-handle],
+    [data-widgo-home],
+    [data-widgo-home-row],
+    [data-widgo-home-count],
+    [data-widgo-conversations],
+    [data-widgo-conversation-list],
+    [data-widgo-conversation],
     [data-widgo-slot],
     [data-widgo-messages],
     [data-widgo-messages-content],
+    [data-widgo-time],
     [data-widgo-message],
+    [data-widgo-message-time],
     [data-widgo-thinking],
+    [data-widgo-thinking-text],
     [data-widgo-orb],
     [data-widgo-typing],
     [data-widgo-ticker],
     [data-widgo-label],
     [data-widgo-error],
     [data-widgo-retry],
+    [data-widgo-options],
+    [data-widgo-option],
+    [data-widgo-feedback],
+    [data-widgo-feedback-button],
+    [data-widgo-attachment],
+    [data-widgo-upload-overlay],
+    [data-widgo-spinner],
+    [data-widgo-uploading],
+    [data-widgo-attachment-error],
     [data-widgo-suggestions],
     [data-widgo-suggestion],
     [data-widgo-composer],
@@ -107,12 +156,12 @@
 [data-widgo-root][data-state="open"] [data-widgo-icon="open"] {
   opacity: 0;
   filter: blur(2px);
-  transform: rotate(-45deg) scale(0.6);
+  transform: rotate(-45deg) scale(0.9);
 }
 [data-widgo-root]:not([data-state="open"]) [data-widgo-icon="close"] {
   opacity: 0;
   filter: blur(2px);
-  transform: rotate(45deg) scale(0.6);
+  transform: rotate(45deg) scale(0.9);
 }
 
 /* Out of flow, so the count changing never moves the launcher's icon. */
@@ -128,7 +177,7 @@
 @keyframes widgo-pop {
   from {
     opacity: 0;
-    transform: scale(0.5);
+    transform: scale(0.9);
   }
 }
 
@@ -189,6 +238,9 @@
   flex: none;
   align-items: center;
 }
+[data-widgo-composer] {
+  flex-wrap: wrap;
+}
 [data-widgo-title] {
   flex: 1;
   min-width: 0;
@@ -202,19 +254,229 @@
   place-items: center;
   overflow: hidden;
 }
+/* Every pressable control sharing this face: one display box, one pointer. */
 [data-widgo-close],
 [data-widgo-expand],
+[data-widgo-back],
+[data-widgo-menu-trigger],
 [data-widgo-send],
-[data-widgo-dismiss] {
+[data-widgo-dismiss],
+[data-widgo-notice-dismiss],
+[data-widgo-attach],
+[data-widgo-attachment-remove],
+[data-widgo-feedback-button] {
   display: grid;
   flex: none;
   place-items: center;
   cursor: pointer;
   touch-action: manipulation;
 }
+
+/* The menu floats under its trigger, anchored at the inline end. Open only, so it costs nothing. */
+[data-widgo-menu-anchor] {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+[data-widgo-menu] {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 172px;
+}
+[data-widgo-menuitem] {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  height: 32px;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+[data-widgo-menu-icon] {
+  display: grid;
+  place-items: center;
+}
+
+/* One panel body per view, each fading and sliding in as it mounts. */
+[data-widgo-view] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  animation: widgo-view-in 200ms ease-out both;
+}
+@keyframes widgo-view-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+[data-widgo-home],
+[data-widgo-conversations] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+[data-widgo-home-row],
+[data-widgo-conversation] {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+[data-widgo-conversation-list] {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-widgo-conversation-title],
+[data-widgo-conversation-preview] {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-widgo-sheet-handle] {
+  display: none;
+  flex: none;
+}
 [data-widgo-slot],
 [data-widgo-suggestions] {
   flex: none;
+}
+[data-widgo-notice] {
+  display: flex;
+  flex: none;
+  gap: 10px;
+  align-items: flex-start;
+}
+[data-widgo-notice-dismiss][data-kind="text"] {
+  display: inline-block;
+  margin-inline-start: auto;
+}
+[data-widgo-actions] {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+[data-widgo-actions][data-layout="stack"] {
+  flex-direction: column;
+  align-items: stretch;
+}
+[data-widgo-actions][data-layout="bubbles"],
+[data-widgo-suggestions][data-layout="bubbles"] {
+  flex-direction: column;
+  align-items: flex-end;
+}
+[data-widgo-suggestions][data-layout="stack"] {
+  flex-direction: column;
+  align-items: stretch;
+}
+/* One sideways line of cards; the row itself takes the arrow keys when it is focused. */
+[data-widgo-suggestions][data-layout="tiles"],
+[data-widgo-actions][data-layout="tiles"] {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 16px;
+  scroll-snap-type: x mandatory;
+}
+[data-widgo-suggestions][data-layout="tiles"] > *,
+[data-widgo-actions][data-layout="tiles"] > * {
+  scroll-snap-align: start;
+}
+[data-widgo-action] {
+  box-sizing: border-box;
+  display: inline-flex;
+  text-decoration: none;
+  white-space: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 150ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-widgo-action]:active {
+  transform: scale(0.97);
+}
+[data-widgo-actions][data-layout="stack"] [data-widgo-action] {
+  width: 100%;
+}
+/* A flex box, not an inline span: an inline svg sits on the text baseline and rides high. */
+[data-widgo-action-icon] {
+  display: flex;
+  flex: none;
+}
+[data-widgo-action-icon] > svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+[data-widgo-attachments],
+[data-widgo-attachments-preview] {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-widgo-attachments] {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+[data-widgo-attachments-preview] {
+  flex: 1 0 100%;
+  gap: 8px;
+  overflow-x: auto;
+}
+[data-widgo-attachment] {
+  position: relative;
+}
+[data-widgo-attachments-preview] > [data-widgo-attachment] {
+  flex: none;
+}
+[data-widgo-upload-overlay] {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+[data-widgo-spinner] {
+  display: block;
+}
+[data-widgo-uploading] {
+  display: block;
+}
+[data-widgo-attachment-error] {
+  position: absolute;
+  display: grid;
+  place-items: center;
+}
+[data-widgo-attachments-preview] img,
+[data-widgo-attachments] img {
+  width: 44px;
+  height: 44px;
+}
+[data-widgo-attachment-remove] {
+  position: absolute;
+  top: -4px;
+  inset-inline-end: -4px;
+  width: 18px;
+  height: 18px;
 }
 
 [data-widgo-messages] {
@@ -245,7 +507,8 @@
   align-self: flex-end;
   transform-origin: var(--widgo-end-x, 100%) 100%;
 }
-[data-widgo-message]:not([data-mounted]) {
+/* A user message rises in; assistant replies take their root's `data-reply-animation`. */
+[data-widgo-message][data-role="user"]:not([data-mounted]) {
   opacity: 0;
   transform: translateY(6px) scale(0.98);
 }
@@ -260,6 +523,33 @@
 /* Long URLs and unbroken inline code must wrap instead of widening the panel. */
 [data-widgo-md] :is(a, code) {
   overflow-wrap: anywhere;
+}
+
+/* Times: a centred separator in the column, a quiet line under the bubble. */
+[data-widgo-time] {
+  align-self: center;
+}
+[data-widgo-message-time] {
+  display: block;
+}
+[data-widgo-options] {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+[data-widgo-message-footer] {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+[data-widgo-feedback] {
+  display: flex;
+  gap: 4px;
+  margin-inline-start: auto;
+}
+[data-widgo-feedback-button] {
+  position: relative;
 }
 
 /* Thinking: an orb, then the dots or a label. The label ticks: a new one rises in while the
@@ -343,6 +633,7 @@
 [data-widgo-suggestions] {
   display: flex;
   flex-wrap: wrap;
+  animation: widgo-view-in 200ms ease-out both;
 }
 
 [data-widgo-input] {
@@ -389,7 +680,7 @@
 [data-widgo-popup][data-state="open"] {
   transition:
     opacity 250ms ease-out,
-    transform 450ms var(--widgo-ease),
+    transform 400ms var(--widgo-ease),
     filter 250ms ease-out;
 }
 /* An older popup recedes behind the newer one, shrinking about its own centre so both cards
@@ -439,12 +730,39 @@
     [data-widgo-header],
     [data-widgo-title],
     [data-widgo-avatar],
+    [data-widgo-avatar-image],
+    [data-widgo-avatar-initials],
+    [data-widgo-avatar-fallback],
+    [data-widgo-message-avatar],
     [data-widgo-close],
     [data-widgo-expand],
+    [data-widgo-back],
+    [data-widgo-menu-trigger],
+    [data-widgo-menuitem],
+    [data-widgo-home-row],
+    [data-widgo-conversation],
     [data-widgo-slot],
+    [data-widgo-notice],
+    [data-widgo-notice-dismiss],
+    [data-widgo-actions],
+    [data-widgo-action],
+    [data-widgo-attach],
+    [data-widgo-attachments-preview],
+    [data-widgo-attachment-remove],
+    [data-widgo-attachments],
     [data-widgo-messages],
     [data-widgo-messages-content],
     [data-widgo-message],
+    [data-widgo-title-badge],
+    [data-widgo-time],
+    [data-widgo-message-time],
+    [data-widgo-message-footer],
+    [data-widgo-options],
+    [data-widgo-option],
+    [data-widgo-feedback],
+    [data-widgo-feedback-button],
+    [data-widgo-uploading],
+    [data-widgo-attachment-error],
     [data-widgo-typing],
     [data-widgo-label],
     [data-widgo-error],
@@ -487,10 +805,10 @@
   color: var(--widgo-launcher-fg);
   background: var(--widgo-launcher);
   box-shadow:
-    0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.14)),
-    inset 0 1px 0 rgb(255 255 255 / 0.14),
-    0 1px 2px rgb(0 0 0 / 0.18),
-    0 8px 24px -6px rgb(0 0 0 / 0.3);
+    0 0 0 1px light-dark(#00000014, #ffffff24),
+    inset 0 1px 0 #ffffff24,
+    0 1px 2px #0000002e,
+    0 8px 24px -6px #0000004d;
 }
 [data-styled="true"] [data-widgo-launcher] > svg {
   width: 24px;
@@ -509,13 +827,13 @@
   color: var(--widgo-launcher);
   background: var(--widgo-launcher-fg);
   box-shadow:
-    0 0 0 1px rgb(0 0 0 / 0.1),
-    0 1px 3px rgb(0 0 0 / 0.2);
+    0 0 0 1px #0000001a,
+    0 1px 3px #00000033;
 }
 
 [data-styled="true"] [data-widgo-panel] {
   border-radius: var(--widgo-radius);
-  background: var(--widgo-bg);
+  background: var(--widgo-panel-bg);
   box-shadow: var(--widgo-shadow);
 }
 
@@ -524,21 +842,71 @@
   min-height: 54px;
   padding-block: 10px;
   padding-inline: 18px 12px;
-  background: color-mix(in srgb, var(--widgo-surface) 68%, var(--widgo-bg));
-  border-bottom: 1px solid color-mix(in srgb, var(--widgo-border) 70%, transparent);
 }
 [data-styled="true"] [data-widgo-title] {
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.015em;
 }
+[data-styled="true"] [data-widgo-title-badge] {
+  display: inline-block;
+  margin-inline-start: 6px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: 1px;
+  color: var(--widgo-muted);
+  background: var(--widgo-surface);
+}
 [data-styled="true"] [data-widgo-avatar] {
+  position: relative;
   width: 32px;
   height: 32px;
   border-radius: 50%;
   background: var(--widgo-surface);
 }
-[data-styled="true"] :is([data-widgo-close], [data-widgo-expand]) {
+[data-styled="true"] [data-widgo-avatar][data-avatar-shape="rounded"] {
+  border-radius: 9px;
+}
+[data-styled="true"] [data-widgo-message-avatar][data-avatar-shape="rounded"] {
+  border-radius: 8px;
+}
+/* The spec fills the face; the host's node keeps whatever size its own CSS gives it. */
+[data-widgo-avatar]
+  :is([data-widgo-avatar-image], [data-widgo-avatar-initials], [data-widgo-avatar-fallback]),
+[data-widgo-message-avatar]
+  :is([data-widgo-avatar-image], [data-widgo-avatar-initials], [data-widgo-avatar-fallback]) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+[data-styled="true"] [data-widgo-avatar-image] {
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+}
+[data-styled="true"] [data-widgo-avatar-initials] {
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  user-select: none;
+}
+[data-styled="true"] [data-widgo-message-avatar] [data-widgo-avatar-initials] {
+  font-size: 11px;
+}
+[data-styled="true"] [data-widgo-avatar-fallback] {
+  display: grid;
+  place-items: center;
+  color: var(--widgo-muted);
+}
+[data-styled="true"]
+  :is([data-widgo-close], [data-widgo-expand], [data-widgo-back], [data-widgo-menu-trigger]) {
   width: 32px;
   height: 32px;
   border-radius: 50%;
@@ -552,9 +920,141 @@
 [data-styled="true"] [data-widgo-expand] + [data-widgo-close] {
   margin-inline-start: -6px;
 }
-[data-styled="true"] :is([data-widgo-close], [data-widgo-expand]) > svg {
+[data-styled="true"]
+  :is([data-widgo-close], [data-widgo-expand], [data-widgo-back], [data-widgo-menu-trigger])
+  > svg {
   width: 18px;
   height: 18px;
+}
+
+/* The menu is a small floating card: a 4px inset frames 32px rows. */
+[data-styled="true"] [data-widgo-menu] {
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--widgo-panel-bg);
+  box-shadow: var(--widgo-shadow);
+  transform-origin: var(--widgo-origin-x, 100%) 0;
+  animation: widgo-menu-in 150ms ease-out;
+}
+@keyframes widgo-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+[data-styled="true"] [data-widgo-menuitem] {
+  padding-inline: 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--widgo-fg);
+  text-decoration: none;
+  white-space: nowrap;
+  outline-offset: -2px;
+}
+[data-styled="true"] [data-widgo-menuitem]:focus-visible {
+  outline-offset: -2px;
+}
+[data-styled="true"] [data-widgo-menuitem]:is(:hover, :focus-visible, :active) {
+  background: color-mix(in srgb, var(--widgo-fg) 7%, transparent);
+}
+[data-styled="true"] [data-widgo-menu-icon] > svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Home: a big greeting, then full-width rows that lead into the panel's views. */
+[data-styled="true"] [data-widgo-home] {
+  gap: 16px;
+  padding: 28px 18px 18px;
+}
+[data-styled="true"] [data-widgo-home-title] {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 29px;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  white-space: pre-line;
+}
+[data-styled="true"] [data-widgo-home-subtitle] {
+  margin: 0;
+  margin-block-start: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--widgo-muted);
+}
+[data-styled="true"] [data-widgo-home-row] {
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding-inline: 16px;
+  border-radius: 14px;
+  background: var(--widgo-surface);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 150ms ease;
+}
+[data-styled="true"] [data-widgo-home-row] > svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--widgo-accent);
+}
+[data-styled="true"] [data-widgo-home-row="conversations"] > svg {
+  width: 16px;
+  height: 16px;
+  margin-inline-start: 4px;
+  color: var(--widgo-muted);
+}
+[data-styled="true"] [data-widgo-home-count] {
+  margin-inline-start: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--widgo-muted);
+  background: var(--widgo-surface);
+}
+
+/* Stored conversations: one quiet row each, with the run of the last message. */
+[data-styled="true"] [data-widgo-conversations] {
+  padding: 8px;
+}
+[data-styled="true"] [data-widgo-conversation] {
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+}
+[data-styled="true"] [data-widgo-conversation-text] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+[data-styled="true"] [data-widgo-conversation-title] {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+[data-styled="true"] [data-widgo-conversation-preview] {
+  font-size: 12.5px;
+  line-height: 16px;
+  color: var(--widgo-muted);
+}
+[data-styled="true"] [data-widgo-conversation-time] {
+  flex: none;
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--widgo-muted);
+}
+[data-styled="true"] [data-widgo-conversation-unread] {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--widgo-accent);
 }
 [data-styled="true"] [data-widgo-slot] {
   padding: 8px 16px;
@@ -564,7 +1064,144 @@
 }
 [data-styled="true"] [data-widgo-slot="top"] {
   padding: 10px 16px;
-  border-bottom: 1px solid color-mix(in srgb, var(--widgo-border) 70%, transparent);
+}
+
+/* A notice is host content in one of three shapes. The dismiss control stays quiet next to it. */
+[data-styled="true"] [data-widgo-notice] {
+  padding: 8px 16px;
+  font-size: 12px;
+  color: var(--widgo-muted);
+}
+[data-styled="true"] [data-widgo-notice][data-variant="banner"] {
+  background: var(--widgo-surface);
+  border-block: 1px solid color-mix(in srgb, var(--widgo-border) 70%, transparent);
+}
+[data-styled="true"] [data-widgo-notice][data-variant="card"] {
+  margin: 8px 12px;
+  border: 1px solid var(--widgo-border);
+  border-radius: 12px;
+}
+/* A caption rides with the conversation: a centred quiet line, no band and no box. */
+[data-styled="true"] [data-widgo-notice][data-variant="caption"] {
+  justify-content: center;
+  padding: 2px 0;
+  text-align: center;
+  color: var(--widgo-muted);
+  background: none;
+  border: 0;
+}
+[data-styled="true"] [data-widgo-notice-dismiss][data-kind="text"] {
+  font-weight: 500;
+  text-decoration: underline;
+}
+
+/* Quick actions: the variant decides emphasis, never colour. */
+[data-styled="true"] [data-widgo-actions] {
+  padding: 8px 16px;
+}
+[data-styled="true"] [data-widgo-action][data-variant] {
+  min-height: 32px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  font-size: 13px;
+}
+[data-styled="true"] [data-widgo-action][data-variant="solid"] {
+  color: var(--widgo-accent-fg);
+  background: var(--widgo-accent);
+}
+/* Flat is the default: a filled surface, no outline, separating parts by fill. */
+[data-styled="true"] [data-widgo-action][data-variant="flat"] {
+  background: var(--widgo-surface);
+}
+[data-styled="true"] [data-widgo-action][data-variant="outline"] {
+  border: 1px solid var(--widgo-border);
+}
+
+/* Attachments: a thumbnail row in the composer, a grid above the message text. */
+[data-styled="true"] :is([data-widgo-attach], [data-widgo-attachment-remove]) {
+  border-radius: 50%;
+  color: var(--widgo-muted);
+}
+[data-styled="true"] [data-widgo-attach] {
+  width: 32px;
+  height: 32px;
+}
+[data-styled="true"] [data-widgo-attachment-remove] {
+  background: var(--widgo-bg);
+  box-shadow: 0 0 0 1px var(--widgo-border);
+}
+/* The 18px chip keeps its size; a transparent layer widens the target to 24×24. */
+[data-styled="true"] [data-widgo-attachment-remove]::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+}
+/* A non-image file shows as a chip, drawn in currentColor so it fits either bubble. */
+[data-styled="true"] :is([data-widgo-attachment-chip], [data-widgo-attachment-name]) {
+  display: -webkit-box;
+  overflow: hidden;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  font-size: 12px;
+  line-height: 16px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow-wrap: anywhere;
+}
+[data-styled="true"] [data-widgo-attachments-preview] [data-widgo-attachment-name] {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 4px 6px;
+  font-size: 10px;
+  line-height: 12px;
+}
+[data-styled="true"] :is([data-widgo-attachments], [data-widgo-attachments-preview]) img {
+  display: block;
+  border-radius: 10px;
+  object-fit: cover;
+}
+[data-styled="true"] [data-widgo-attachments] img {
+  width: 96px;
+  height: 96px;
+}
+/* Uploading: a dimmed veil with a small spinner over each thumbnail. */
+[data-styled="true"] [data-widgo-upload-overlay] {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--widgo-bg) 55%, transparent);
+}
+[data-styled="true"] [data-widgo-spinner] {
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, var(--widgo-muted) 35%, transparent);
+  border-top-color: var(--widgo-muted);
+  border-radius: 50%;
+  animation: widgo-spin 800ms linear infinite;
+}
+@keyframes widgo-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+[data-styled="true"] [data-widgo-uploading] {
+  margin-block-start: 4px;
+  font-size: 12px;
+  color: var(--widgo-muted);
+}
+[data-styled="true"] [data-widgo-attachment-error] {
+  top: 2px;
+  inset-inline-end: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 700;
+  color: light-dark(#b91c1c, #fca5a5);
+  background: var(--widgo-bg);
 }
 
 [data-styled="true"] [data-widgo-messages-content] {
@@ -579,7 +1216,7 @@
 [data-styled="true"] [data-widgo-message][data-role="assistant"] {
   border-end-start-radius: 5px;
   background: var(--widgo-surface);
-  box-shadow: inset 0 0 0 1px light-dark(transparent, rgb(255 255 255 / 0.06));
+  box-shadow: inset 0 0 0 1px light-dark(transparent, #ffffff0f);
 }
 [data-styled="true"] [data-widgo-message][data-role="user"] {
   border-end-end-radius: 5px;
@@ -606,14 +1243,136 @@
   box-shadow: none;
   color: var(--widgo-muted);
 }
+/* The bubble style is the exception: the dots already live in the reply's own bubble, which
+   keeps its fill and padding when the text replaces them. */
+[data-styled="true"]
+  [data-widgo-message][data-role="assistant"]:is(
+    [data-status="pending"],
+    [data-status="thinking"]
+  ):has(> [data-widgo-thinking][data-thinking="bubble"]) {
+  padding: 9px 14px;
+  border-radius: 18px;
+  border-end-start-radius: 5px;
+  background: var(--widgo-surface);
+  box-shadow: inset 0 0 0 1px light-dark(transparent, #ffffff0f);
+  color: var(--widgo-fg);
+}
 [data-styled="true"] [data-widgo-message] a {
   color: inherit;
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
   text-underline-offset: 3px;
 }
+/* The separator floats above the run; a footer sits at the bubble's own edge. */
+[data-styled="true"] [data-widgo-time] {
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  color: var(--widgo-muted);
+}
+/* A reply run beside the avatar keeps one left gutter: the face sits in it under the run's last
+   bubble, and every bubble in the run aligns to the same edge. Logical sides mirror in RTL. */
+[data-widgo-message][data-widgo-avatar-group] {
+  position: relative;
+  margin-inline-start: 36px;
+}
+[data-widgo-message-avatar] {
+  position: absolute;
+  inset-inline-start: -36px;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+}
+[data-styled="true"] [data-widgo-message-avatar] {
+  border-radius: 50%;
+  background: var(--widgo-surface);
+}
+[data-styled="true"] [data-widgo-message-footer] {
+  min-height: 24px;
+  margin-block: 4px -4px;
+  margin-inline-end: -6px;
+}
+[data-styled="true"] [data-widgo-message-time] {
+  font-size: 11px;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+  color: var(--widgo-muted);
+}
+[data-styled="true"]
+  [data-widgo-message][data-role="user"]
+  :is([data-widgo-message-time], [data-widgo-uploading]) {
+  color: var(--widgo-accent-fg);
+  opacity: 0.75;
+}
+/* Choices inside a reply: full-width outlined rows, quieter once they are history. */
+[data-styled="true"] [data-widgo-options] {
+  margin-block-start: 8px;
+}
+[data-styled="true"] [data-widgo-option] {
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  /* The panel's fill on the bubble's tint: a step up, not an outline. */
+  background: var(--widgo-bg);
+  font-size: 13px;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease,
+    color 150ms ease,
+    background-color 150ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-styled="true"] [data-widgo-option][aria-pressed="true"] {
+  color: var(--widgo-accent-fg);
+  background: var(--widgo-accent);
+  cursor: default;
+}
+/* A chosen option is history and disabled, but its text must stay on the accent fill. */
+[data-styled="true"] [data-widgo-option]:disabled:not([aria-pressed="true"]) {
+  color: var(--widgo-muted);
+  cursor: default;
+}
+/* Feedback sits under the reply, quiet until the reader reaches for it. The 24px face sits at
+   the floor, so a 2px layer answers the touch without crowding its sibling. */
+[data-styled="true"] [data-widgo-feedback-button]::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+}
+[data-styled="true"] [data-widgo-feedback-button][aria-pressed="true"] {
+  color: var(--widgo-accent);
+}
+/* The circle is opt-in; otherwise a verdict is colour and fill alone. */
+[data-styled="true"][data-feedback-background] [data-widgo-feedback-button][aria-pressed="true"] {
+  background: color-mix(in srgb, var(--widgo-accent) 10%, transparent);
+}
+[data-styled="true"] [data-widgo-feedback-button][aria-pressed="true"] > svg {
+  fill: currentColor;
+}
+/* Both thumbs share one 24px grid. The two glyphs carry different visual mass, so each is
+   nudged half a pixel toward the centre of that mass instead of being rotated. */
+[data-widgo-feedback-button] > svg {
+  display: block;
+}
+[data-widgo-feedback-button="up"] > svg {
+  translate: -0.5px -0.5px;
+}
+[data-widgo-feedback-button="down"] > svg {
+  translate: -0.5px 0.5px;
+}
+
 [data-styled="true"] [data-widgo-md] :is(p, ul, ol, pre) {
   margin-block: 0 8px;
+}
+/* Prose wraps without a one-word widow on the last line. */
+[data-styled="true"] [data-widgo-md] p {
+  text-wrap: pretty;
 }
 [data-styled="true"] [data-widgo-md] > :last-child {
   margin-block-end: 0;
@@ -712,9 +1471,15 @@
     scale: 1;
   }
 }
-/* The orb stands in for the dots; unstyled users keep the dots, as the orb has no size there. */
-[data-styled="true"] [data-widgo-thinking] [data-widgo-typing] {
+/* The orb, the dots or the shimmer text; dots and bubble both keep the typing dots. */
+[data-styled="true"]
+  [data-widgo-thinking]:not([data-thinking="dots"], [data-thinking="bubble"])
+  [data-widgo-typing] {
   display: none;
+}
+[data-styled="true"] [data-widgo-thinking-text] {
+  font-size: 13px;
+  color: var(--widgo-muted);
 }
 [data-styled="true"] [data-widgo-typing] > i {
   background: var(--widgo-muted);
@@ -745,8 +1510,8 @@
 
 /* A failed reply is tinted, so the error reads as part of the conversation. */
 [data-styled="true"] [data-widgo-message]:has(> [data-widgo-error]) {
-  background: light-dark(#fef2f2, rgb(239 68 68 / 0.12));
-  box-shadow: inset 0 0 0 1px light-dark(rgb(185 28 28 / 0.1), rgb(248 113 113 / 0.16));
+  background: light-dark(#fef2f2, #ef44441f);
+  box-shadow: inset 0 0 0 1px light-dark(#b91c1c1a, #f8717129);
 }
 [data-styled="true"] [data-widgo-error] {
   font-size: 13px;
@@ -761,8 +1526,8 @@
   color: var(--widgo-fg);
   background: light-dark(#fff, #3f3f46);
   box-shadow:
-    0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.08)),
-    0 1px 2px rgb(0 0 0 / 0.06);
+    0 0 0 1px light-dark(#00000014, #ffffff14),
+    0 1px 2px #0000000f;
   cursor: pointer;
   transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -773,17 +1538,72 @@
   padding-inline: 16px;
 }
 [data-styled="true"] [data-widgo-suggestion] {
+  display: block;
+  flex: none;
+  max-width: 100%;
   height: 32px;
   padding-inline: 14px;
+  overflow: hidden;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 500;
-  background: var(--widgo-bg);
-  box-shadow: inset 0 0 0 1px var(--widgo-border);
+  line-height: 32px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--widgo-surface);
   cursor: pointer;
   transition:
     background-color 150ms ease,
     transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* Bubbles read like a reply the reader could send: accent outline and text, at their edge. */
+[data-styled="true"] [data-widgo-suggestions][data-layout="bubbles"] [data-widgo-suggestion],
+[data-styled="true"] [data-widgo-actions][data-layout="bubbles"] [data-widgo-action] {
+  color: var(--widgo-accent);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--widgo-accent);
+}
+/* A full-width stacked choice centres its label and icon, the way action sheets and quick
+   replies do; a short label should not hang off the start edge of a wide button. */
+[data-styled="true"]
+  :is([data-widgo-suggestions], [data-widgo-actions])[data-layout="stack"]
+  > :is([data-widgo-suggestion], [data-widgo-action]) {
+  justify-content: center;
+  text-align: center;
+}
+/* Tiles: one sideways card row, icon above the label, with the scrollbar out of sight. */
+[data-styled="true"] [data-widgo-suggestions][data-layout="tiles"],
+[data-styled="true"] [data-widgo-actions][data-layout="tiles"] {
+  scrollbar-width: none;
+}
+[data-styled="true"] [data-widgo-suggestions][data-layout="tiles"]::-webkit-scrollbar,
+[data-styled="true"] [data-widgo-actions][data-layout="tiles"]::-webkit-scrollbar {
+  display: none;
+}
+[data-styled="true"] [data-widgo-suggestions][data-layout="tiles"] [data-widgo-suggestion],
+[data-styled="true"] [data-widgo-actions][data-layout="tiles"] [data-widgo-action] {
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 104px;
+  height: auto;
+  min-height: 72px;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--widgo-surface);
+  box-shadow: none;
+  line-height: 21px;
+  white-space: normal;
+  text-align: start;
+}
+[data-styled="true"] [data-widgo-actions][data-layout="tiles"] [data-widgo-action-icon] {
+  order: -1;
+}
+[data-styled="true"] [data-widgo-actions][data-layout="tiles"] [data-widgo-action-icon] > svg {
+  width: 18px;
+  height: 18px;
 }
 
 /* The composer is drawn as a filled field, with the send button inside it. Its radius is the
@@ -827,21 +1647,35 @@
     [data-widgo-retry],
     [data-widgo-close],
     [data-widgo-expand],
-    [data-widgo-dismiss]
+    [data-widgo-back],
+    [data-widgo-menu-trigger],
+    [data-widgo-dismiss],
+    [data-widgo-attach],
+    [data-widgo-attachment-remove],
+    [data-widgo-option],
+    [data-widgo-feedback-button]
   ):active {
   transform: scale(0.97);
 }
-/* Nothing to send: a quiet, clearly inactive button (the muted icon keeps 4.5:1), which no
-   longer invites a click or answers one. It snaps to the accent once there is text. */
+/* Nothing to send: a solid muted disc under a surface arrow, 5.4:1 both ways in both themes.
+   It reads as a real button that is switched off: no lift, no press, no pointer. The transition
+   touches only the two colours, so the snap to the accent never drags anything else along. */
 [data-styled="true"]
-  [data-widgo-composer]:has([data-widgo-input]:placeholder-shown)
+  [data-widgo-composer]:has([data-widgo-input]:placeholder-shown):not(
+    :has([data-widgo-attachments-preview])
+  )
   [data-widgo-send][type="submit"] {
-  color: var(--widgo-muted);
-  background: color-mix(in srgb, var(--widgo-fg) 8%, transparent);
+  color: var(--widgo-surface);
+  background: var(--widgo-muted);
   cursor: default;
+  transition:
+    color 150ms ease,
+    background-color 150ms ease;
 }
 [data-styled="true"]
-  [data-widgo-composer]:has([data-widgo-input]:placeholder-shown)
+  [data-widgo-composer]:has([data-widgo-input]:placeholder-shown):not(
+    :has([data-widgo-attachments-preview])
+  )
   [data-widgo-send][type="submit"]:active {
   transform: none;
 }
@@ -849,11 +1683,11 @@
 /* A popup is a small floating card: a lighter shadow than the panel's suits its size. */
 [data-styled="true"] [data-widgo-popup] {
   border-radius: 16px;
-  background: var(--widgo-bg);
+  background: var(--widgo-panel-bg);
   box-shadow:
-    0 0 0 1px light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.1)),
-    0 2px 6px -1px rgb(0 0 0 / 0.08),
-    0 12px 24px -8px rgb(0 0 0 / 0.16);
+    0 0 0 1px light-dark(#0000000f, #ffffff1a),
+    0 2px 6px -1px #00000014,
+    0 12px 24px -8px #00000029;
 }
 [data-styled="true"] [data-widgo-preview] {
   padding-block: 12px;
@@ -862,7 +1696,11 @@
   font-size: 13.5px;
   line-height: 19px;
 }
-[data-styled="true"] [data-widgo-dismiss] {
+/* A 24px quiet round control: the popup's own dismiss, and a notice's icon kind, which would
+   otherwise size to its 14px glyph and fall under the target floor. */
+[data-styled="true"] [data-widgo-feedback-button],
+[data-styled="true"] [data-widgo-dismiss],
+[data-styled="true"] [data-widgo-notice-dismiss][data-kind="icon"] {
   width: 24px;
   height: 24px;
   border-radius: 50%;
@@ -873,13 +1711,151 @@
     transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+/* ---- Surfaces ---- */
+
+/* Glow: a soft aura behind the composer that bleeds up into the panel's bottom edge, drifting
+   just enough to feel alive. Pseudo-elements only: behind the content, out of the pointer's way,
+   and under the opaque field and bubbles, so the text keeps its contrast. */
+[data-styled="true"][data-surface="glow"] [data-widgo-composer] {
+  position: relative;
+  isolation: isolate;
+}
+[data-styled="true"][data-surface="glow"] [data-widgo-composer]::before,
+[data-styled="true"][data-surface="glow"] [data-widgo-panel]::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  filter: blur(40px);
+  animation: widgo-glow-drift 9s ease-in-out infinite alternate;
+}
+[data-styled="true"][data-surface="glow"] [data-widgo-composer]::before {
+  inset: -8px;
+  /* Centred under the field and only just at its edges, so it never washes over another part;
+     the 26px curve follows the field's own corners. */
+  border-radius: 26px;
+  background: radial-gradient(
+    70% 140% at 50% 100%,
+    color-mix(in srgb, var(--widgo-glow) 80%, transparent),
+    color-mix(in srgb, var(--widgo-glow) 26%, transparent) 58%,
+    transparent
+  );
+}
+[data-styled="true"][data-surface="glow"] [data-widgo-panel]::after {
+  inset-inline: 8%;
+  bottom: 0;
+  height: 190px;
+  background: radial-gradient(
+    60% 70% at 50% 100%,
+    color-mix(in srgb, var(--widgo-glow) 58%, transparent),
+    color-mix(in srgb, var(--widgo-glow) 14%, transparent) 55%,
+    transparent
+  );
+}
+@keyframes widgo-glow-drift {
+  from {
+    transform: translate3d(-6px, 4px, 0) scale(0.98);
+    opacity: 0.75;
+  }
+  to {
+    transform: translate3d(6px, -2px, 0) scale(1.04);
+    opacity: 1;
+  }
+}
+
+/* Frosted: translucent surfaces over a blurred host page, with opaque-enough text carriers. */
+[data-styled="true"][data-surface="frosted"]
+  :is([data-widgo-panel], [data-widgo-menu], [data-widgo-popup], [data-widgo-home-row]) {
+  background: color-mix(in srgb, var(--widgo-panel-bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  backdrop-filter: blur(30px) saturate(1.8);
+}
+/* A gradient cannot mix with transparency, so the frost keeps it whole instead of going clear. */
+[data-styled="true"][data-surface="frosted"][data-panel-bg="image"] [data-widgo-panel] {
+  background: var(--widgo-panel-bg);
+}
+/* The header and the field let the frost through instead of laying an opaque band over it. */
+[data-styled="true"][data-surface="frosted"] [data-widgo-header] {
+  background: color-mix(in srgb, var(--widgo-panel-bg) 45%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+}
+[data-styled="true"][data-surface="frosted"] [data-widgo-composer] {
+  background: color-mix(in srgb, var(--widgo-surface) 70%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+}
+/* A hairline inner highlight reads as a pane of glass on a busy page. */
+[data-styled="true"][data-surface="frosted"]
+  :is([data-widgo-panel], [data-widgo-menu], [data-widgo-popup]) {
+  box-shadow:
+    var(--widgo-shadow),
+    inset 0 0 0 1px color-mix(in srgb, var(--widgo-fg) 9%, transparent);
+}
+/* Assistant bubbles stay near-opaque so their muted times keep 4.5:1 over a busy page. */
+[data-widgo-root][data-styled="true"][data-surface="frosted"]
+  [data-widgo-message][data-role="assistant"] {
+  background: color-mix(in srgb, var(--widgo-surface) 88%, var(--widgo-bg));
+}
+[data-styled="true"][data-surface="frosted"]
+  :is(
+    [data-widgo-home-subtitle],
+    [data-widgo-conversation-preview],
+    [data-widgo-conversation-time]
+  ) {
+  color: color-mix(in srgb, var(--widgo-fg) 85%, transparent);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  [data-styled="true"][data-surface="frosted"]
+    :is([data-widgo-panel], [data-widgo-menu], [data-widgo-popup], [data-widgo-home-row]) {
+    background: var(--widgo-panel-bg);
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
-  [data-styled="true"] :is([data-widgo-close], [data-widgo-expand], [data-widgo-dismiss]):hover {
+  [data-styled="true"] [data-widgo-launcher]:hover {
+    transform: scale(1.04);
+  }
+  /* The primary action answers a pointer: the disc lifts toward its own icon colour. */
+  [data-styled="true"] [data-widgo-send]:hover {
+    background: color-mix(in srgb, var(--widgo-accent) 90%, var(--widgo-accent-fg));
+  }
+  [data-styled="true"]
+    :is(
+      [data-widgo-close],
+      [data-widgo-expand],
+      [data-widgo-back],
+      [data-widgo-menu-trigger],
+      [data-widgo-dismiss],
+      [data-widgo-notice-dismiss],
+      [data-widgo-action][data-variant="ghost"]
+    ):hover {
     color: var(--widgo-fg);
     background: color-mix(in srgb, var(--widgo-fg) 7%, transparent);
   }
-  [data-styled="true"] [data-widgo-suggestion]:hover {
-    background: var(--widgo-surface);
+  [data-styled="true"] :is([data-widgo-home-row], [data-widgo-conversation]):hover {
+    background: color-mix(in srgb, var(--widgo-fg) 6%, transparent);
+  }
+  [data-styled="true"]
+    :is(
+      [data-widgo-suggestion],
+      [data-widgo-action][data-variant="flat"],
+      [data-widgo-option]:not(:disabled, [aria-pressed="true"])
+    ):hover {
+    background: color-mix(in srgb, var(--widgo-fg) 10%, var(--widgo-bg));
+  }
+  [data-styled="true"]
+    [data-widgo-suggestions][data-layout="bubbles"]
+    [data-widgo-suggestion]:hover,
+  [data-styled="true"] [data-widgo-actions][data-layout="bubbles"] [data-widgo-action]:hover {
+    background: color-mix(in srgb, var(--widgo-accent) 8%, transparent);
+  }
+  [data-styled="true"] [data-widgo-feedback-button]:not([aria-pressed="true"]):hover {
+    color: var(--widgo-fg);
+  }
+  [data-styled="true"][data-feedback-background]
+    [data-widgo-feedback-button]:not([aria-pressed="true"]):hover {
+    background: color-mix(in srgb, var(--widgo-fg) 7%, transparent);
   }
 }
 
@@ -888,8 +1864,9 @@
   outline-offset: 2px;
 }
 /* A text field holds focus the whole time someone types, so its ring is calm: the field lifts
-   towards the panel colour inside a 1px accent-tinted edge and a faint 4px halo. The outlines
-   stay, transparent, for forced-colors mode to paint. */
+   towards the panel colour inside a 1px accent-tinted edge and a faint 4px halo. The edge is
+   mixed 45% so it clears 3:1 against the field (3.22 light, 4.26 dark). The outlines stay,
+   transparent, for forced-colors mode to paint. */
 [data-styled="true"] [data-widgo-input]:focus-visible {
   outline: 2px solid transparent;
 }
@@ -898,29 +1875,26 @@
   outline-offset: 2px;
   background: color-mix(in srgb, var(--widgo-surface) 55%, var(--widgo-bg));
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--widgo-accent) 16%, var(--widgo-border)),
-    0 0 0 4px color-mix(in srgb, var(--widgo-accent) 5%, transparent);
+    0 0 0 1px color-mix(in srgb, var(--widgo-accent) 45%, var(--widgo-border)),
+    0 0 0 4px color-mix(in srgb, var(--widgo-accent) 12%, transparent);
 }
 /* Inside the card, so its rounded edge never cuts the ring. */
 [data-styled="true"] [data-widgo-preview]:focus-visible {
   outline-offset: -2px;
 }
 
-/* Bigger targets for fingers. The composer's radius grows with the button to stay concentric. */
+/* Bigger targets for fingers. The composer's radius grows with the button to stay concentric:
+   40px disc + 6px inset = 26px. */
 @media (pointer: coarse) {
   [data-styled="true"] [data-widgo-input] {
     line-height: 22px;
   }
-  [data-styled="true"] [data-widgo-send] {
-    width: 36px;
-    height: 36px;
-  }
-  [data-styled="true"] [data-widgo-composer] {
-    border-radius: 24px;
-  }
-  [data-styled="true"] [data-widgo-close] {
+  [data-styled="true"] :is([data-widgo-send], [data-widgo-close]) {
     width: 40px;
     height: 40px;
+  }
+  [data-styled="true"] [data-widgo-composer] {
+    border-radius: 26px;
   }
 }
 /* iOS zooms into inputs under 16px. */
@@ -975,7 +1949,7 @@
   padding: 24px;
 }
 [data-widgo-root][data-styled="true"][data-expanded]
-  :is([data-widgo-suggestions], [data-widgo-slot]) {
+  :is([data-widgo-suggestions], [data-widgo-slot], [data-widgo-notice], [data-widgo-actions]) {
   padding-inline: 24px;
 }
 [data-widgo-root][data-styled="true"][data-expanded] [data-widgo-composer] {
@@ -994,11 +1968,14 @@
   }
 }
 
-/* Geometry follows data-fullscreen alone, which outlives the close so the exit doesn't jump. */
+/* Geometry follows data-fullscreen alone, which outlives the close so the exit doesn't jump.
+   Both mobile modes are placed against the visual viewport: --widgo-vv-height and
+   --widgo-vv-top are written while open on a coarse pointer, so the keyboard can't push the
+   header off the top or the composer under the keys. */
 [data-widgo-root][data-fullscreen] [data-widgo-panel] {
-  inset: 0;
+  inset: var(--widgo-vv-top, 0px) 0 auto;
   width: 100%;
-  height: 100dvh;
+  height: var(--widgo-vv-height, 100dvh);
   transform-origin: 50% 100%;
 }
 /* Unstyled: the safe areas pad the whole panel. Styled: the header and composer take them, so
@@ -1034,6 +2011,55 @@ html:has([data-widgo-root][data-fullscreen][data-state="open"]) {
   overflow: hidden;
 }
 
+/* A sheet sits below the top of the screen, so the host page stays in view: docked, rounded at
+   the top only, and dimmed behind by the dialog's backdrop. It comes up from below. */
+[data-widgo-root][data-mobile="sheet"][data-fullscreen] [data-widgo-panel] {
+  --widgo-sheet-h: min(85dvh, var(--widgo-vv-height, 100dvh) - 48px);
+  top: calc(var(--widgo-vv-top, 0px) + var(--widgo-vv-height, 100dvh) - var(--widgo-sheet-h));
+  height: var(--widgo-sheet-h);
+  transform-origin: 50% 100%;
+  animation: none;
+  transition:
+    opacity 300ms var(--widgo-ease),
+    transform 300ms var(--widgo-ease),
+    visibility 0s;
+}
+[data-mobile="sheet"][data-fullscreen] [data-widgo-panel][data-state="closed"],
+[data-mobile="sheet"][data-fullscreen] [data-widgo-panel]:not([open]) {
+  opacity: 1;
+  filter: none;
+  transform: translateY(100%);
+  transition:
+    transform 300ms var(--widgo-ease),
+    visibility 0s 300ms;
+}
+[data-mobile="sheet"][data-fullscreen] [data-widgo-panel]::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+[data-mobile="sheet"][data-fullscreen] [data-widgo-sheet-handle] {
+  display: block;
+}
+[data-styled="true"][data-mobile="sheet"][data-fullscreen] [data-widgo-panel] {
+  border-radius: 20px 20px 0 0;
+}
+/* The handle floats over the header's top edge, so the header's tint reaches the sheet's top. */
+[data-mobile="sheet"][data-fullscreen] [data-widgo-sheet-handle] {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  inset-inline: 0;
+}
+[data-styled="true"][data-mobile="sheet"][data-fullscreen] [data-widgo-header] {
+  padding-block-start: 18px;
+}
+[data-styled="true"][data-mobile="sheet"][data-fullscreen] [data-widgo-sheet-handle] {
+  width: 36px;
+  height: 4px;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: var(--widgo-border);
+}
+
 /* ---- Media ---- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -1053,7 +2079,14 @@ html:has([data-widgo-root][data-fullscreen][data-state="open"]) {
       [data-widgo-retry],
       [data-widgo-close],
       [data-widgo-expand],
-      [data-widgo-dismiss]
+      [data-widgo-back],
+      [data-widgo-menu-trigger],
+      [data-widgo-dismiss],
+      [data-widgo-action],
+      [data-widgo-option],
+      [data-widgo-feedback-button],
+      [data-widgo-attach],
+      [data-widgo-attachment-remove]
     ) {
     /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
     transform: none !important;
@@ -1068,6 +2101,11 @@ html:has([data-widgo-root][data-fullscreen][data-state="open"]) {
   [data-widgo-root] [data-widgo-md] *::after {
     /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
     animation: none !important;
+  }
+  /* The upload veil stops turning and breathes instead. */
+  [data-widgo-root] [data-widgo-spinner] {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    animation: widgo-pulse 1.6s ease-in-out infinite !important;
   }
   /* Labels still swap, by a crossfade only, and without the sweep. */
   [data-widgo-root] [data-widgo-label] {
@@ -1085,10 +2123,31 @@ html:has([data-widgo-root][data-fullscreen][data-state="open"]) {
   [data-widgo-root] [data-widgo-typing] > i {
     opacity: 0.6;
   }
+  /* The glow settles into a still haze. */
+  [data-widgo-root][data-surface="glow"] [data-widgo-composer]::before,
+  [data-widgo-root][data-surface="glow"] [data-widgo-panel]::after {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the drift */
+    animation: none !important;
+  }
+  /* Views, the menu and suggestions keep their fade and drop their slide. */
+  [data-widgo-root] :is([data-widgo-view], [data-widgo-menu], [data-widgo-suggestions]) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every state rule */
+    animation: widgo-fade 200ms ease both !important;
+  }
+  /* A closed sheet fades instead of sliding down. */
+  [data-mobile="sheet"][data-fullscreen] [data-widgo-panel][data-state="closed"],
+  [data-mobile="sheet"][data-fullscreen] [data-widgo-panel]:not([open]) {
+    opacity: 0;
+  }
 }
 @keyframes widgo-fade {
   from {
     opacity: 0;
+  }
+}
+@keyframes widgo-pulse {
+  50% {
+    opacity: 0.4;
   }
 }
 
@@ -1106,13 +2165,26 @@ html:has([data-widgo-root][data-fullscreen][data-state="open"]) {
       [data-widgo-panel],
       [data-widgo-close],
       [data-widgo-expand],
+      [data-widgo-back],
+      [data-widgo-menu-trigger],
+      [data-widgo-menuitem],
+      [data-widgo-home-row],
+      [data-widgo-conversation],
       [data-widgo-message],
       [data-widgo-suggestion],
       [data-widgo-composer],
       [data-widgo-send],
       [data-widgo-popup],
       [data-widgo-dismiss],
-      [data-widgo-retry]
+      [data-widgo-retry],
+      [data-widgo-notice],
+      [data-widgo-notice-dismiss],
+      [data-widgo-action],
+      [data-widgo-option],
+      [data-widgo-feedback-button],
+      [data-widgo-title-badge],
+      [data-widgo-attach],
+      [data-widgo-attachment-remove]
     ) {
     border: 1px solid CanvasText;
   }
@@ -1128,5 +2200,9 @@ html:has([data-widgo-root][data-fullscreen][data-state="open"]) {
   [data-widgo-root] :is([data-widgo-typing] > i, [data-widgo-orb]) {
     forced-color-adjust: none;
     background: CanvasText;
+  }
+  /* An aura is decoration only and would obscure high-contrast text. */
+  [data-surface="glow"] :is([data-widgo-panel]::after, [data-widgo-composer]::before) {
+    display: none;
   }
 }

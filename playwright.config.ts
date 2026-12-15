@@ -17,7 +17,8 @@ export default defineConfig({
     { name: "mobile-webkit", use: { ...devices["iPhone 15"] } },
   ],
   webServer: {
-    // The example imports the built package, so `pnpm build` must have run first.
+    // The example aliases the package to src/ (see example/vite.config.ts), so no build is
+    // needed to serve it; `pnpm e2e` still builds first to cover the build itself.
     command: `pnpm --filter example dev --host 127.0.0.1 --port ${PORT} --strictPort`,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: !process.env.CI,

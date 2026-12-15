@@ -207,6 +207,26 @@ describe("fetchSSE", () => {
     expect(await collect(fetchSSE("/sse"))).toEqual([{ type: "text", delta: "a" }]);
   });
 
+  it("passes an options chunk through and treats a malformed one as text", async () => {
+    const good = '{"type":"options","items":["A",{"label":"B"}]}';
+    const bad = '{"type":"options","items":null}';
+    stubFetch(bodyOf([good, bad].map((d) => `data: ${d}\n\n`)));
+    expect(await collect(fetchSSE("/sse"))).toEqual([
+      { type: "options", items: ["A", { label: "B" }] },
+      bad,
+    ]);
+  });
+
+  it("passes a suggestions chunk through and treats a malformed one as text", async () => {
+    const good = '{"type":"suggestions","items":["Is parking free?","Can children visit?"]}';
+    const bad = '{"type":"suggestions","items":null}';
+    stubFetch(bodyOf([good, bad].map((d) => `data: ${d}\n\n`)));
+    expect(await collect(fetchSSE("/sse"))).toEqual([
+      { type: "suggestions", items: ["Is parking free?", "Can children visit?"] },
+      bad,
+    ]);
+  });
+
   it("supports CRLF line endings", async () => {
     stubFetch(bodyOf(["data: hi\r\n\r\n"]));
     expect(await collect(fetchSSE("/sse"))).toEqual(["hi"]);

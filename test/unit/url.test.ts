@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeUrl } from "../../src/core/url";
+import { safeAvatarSrc, safeImageUrl, safeUrl } from "../../src/core/url";
 
 describe("safeUrl", () => {
   it.each([
@@ -21,4 +21,53 @@ describe("safeUrl", () => {
       expect(safeUrl(href)).toBe(href);
     },
   );
+});
+
+describe("safeImageUrl", () => {
+  it.each(["blob:http://localhost/1", "https://x.y/a.png", "http://x.y/a.png"])(
+    "allows %s",
+    (href) => {
+      expect(safeImageUrl(href)).toBe(href);
+    },
+  );
+
+  it.each(["javascript:alert(1)", "data:image/png;base64,x", "/relative", ""])(
+    "blocks %j",
+    (href) => {
+      expect(safeImageUrl(href)).toBeNull();
+    },
+  );
+});
+
+describe("safeAvatarSrc", () => {
+  it.each([
+    "https://x.y/a.png",
+    "http://x.y/a.webp",
+    "/avatar.svg",
+    "./avatar.jpg",
+    "avatar.svg",
+    "blob:http://localhost/1",
+    "data:image/png;base64,iVBORw0KGgo=",
+    "data:image/jpeg;base64,/9j/4AAQ",
+    "data:image/webp;base64,UklGRg==",
+    "data:image/gif;base64,R0lGODlh",
+    "data:image/png,not-base64",
+  ])("allows %s", (src) => {
+    expect(safeAvatarSrc(src)).toBe(src);
+  });
+
+  it.each([
+    "javascript:alert(1)",
+    "JaVaScRiPt:alert(1)",
+    " java\tscript:alert(1)",
+    "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%3E",
+    "DATA:IMAGE/SVG+XML;base64,PHN2Zz4=",
+    "data:text/html,<img src=x>",
+    "mailto:a@b.c",
+    "tel:+15550100",
+    "",
+    "   ",
+  ])("blocks %j", (src) => {
+    expect(safeAvatarSrc(src)).toBeNull();
+  });
 });

@@ -46,6 +46,34 @@ describe("Composer", () => {
     expect(ref.current).toBe(screen.getByTestId("form"));
   });
 
+  it("puts the photo button in the tools row when the composer has tools", () => {
+    render(
+      <Root chat={createChat({ adapter: controlled().adapter })}>
+        <Composer
+          attachments
+          tools={<button type="button" data-widgo-emoji-trigger="" aria-label="Add emoji" />}
+        />
+      </Root>,
+    );
+    const tools = document.querySelector("[data-widgo-tools]") as HTMLElement;
+    const attach = document.querySelector("[data-widgo-attach]") as HTMLElement;
+    expect(tools.contains(attach)).toBe(true);
+    // Last in the row, so the tool triggers keep their familiar order.
+    expect(tools.lastElementChild).toBe(attach);
+    expect(document.querySelector("form > [data-widgo-attach]")).toBeNull();
+  });
+
+  it("keeps the photo button beside the input without tools", () => {
+    render(
+      <Root chat={createChat({ adapter: controlled().adapter })}>
+        <Composer attachments />
+      </Root>,
+    );
+    const attach = document.querySelector("[data-widgo-attach]");
+    expect(attach?.parentElement?.tagName).toBe("FORM");
+    expect(document.querySelector("[data-widgo-tools]")).toBeNull();
+  });
+
   it("sends on Enter and clears the input", async () => {
     const { user, input, send } = setup();
     await user.type(input, "hi{Enter}");

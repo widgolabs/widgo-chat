@@ -147,23 +147,45 @@ describe("ChatWidget", () => {
     render(<ChatWidget adapter={controlled().adapter} unstyled />);
     expect(q("[data-widgo-root]")?.getAttribute("data-styled")).toBe("false");
   });
+
+  it("puts surface and mobile on the root, defaulting to solid and sheet", () => {
+    const { rerender } = render(<ChatWidget adapter={controlled().adapter} />);
+    expect(q("[data-widgo-root]")?.getAttribute("data-surface")).toBe("solid");
+    expect(q("[data-widgo-root]")?.getAttribute("data-mobile")).toBe("sheet");
+    rerender(<ChatWidget adapter={controlled().adapter} surface="glow" mobile="fullscreen" />);
+    expect(q("[data-widgo-root]")?.getAttribute("data-surface")).toBe("glow");
+    expect(q("[data-widgo-root]")?.getAttribute("data-mobile")).toBe("fullscreen");
+  });
 });
 
 describe("public API", () => {
   it("exposes the Chat namespace", () => {
     expect(Object.keys(Chat).sort()).toEqual(
       [
+        "Action",
+        "Actions",
+        "Back",
         "Close",
         "Composer",
+        "Conversations",
         "Expand",
         "Header",
+        "Home",
         "Launcher",
+        "Menu",
+        "MenuItem",
+        "MenuTrigger",
         "Message",
+        "MessageAvatar",
         "Messages",
+        "Notice",
+        "NoticeDismiss",
         "Panel",
         "Popups",
         "Root",
+        "Suggestions",
         "Title",
+        "TitleBadge",
       ].sort(),
     );
   });
@@ -176,8 +198,8 @@ describe("domain-feature guard", () => {
       return statSync(p).isDirectory() ? files(p) : [p];
     });
 
-  it("src/ contains no notice, privacy, emergency or mascot identifiers", () => {
-    const re = /\b(notice|privacy|emergency|mascot)\b/i;
+  it("src/ contains no domain-specific copy or controls", () => {
+    const re = /\b(privacy|emergency|mascot|medical|hospital|appointment)\b/i;
     const hits = files("src").filter((f) => re.test(readFileSync(f, "utf8")));
     expect(hits).toEqual([]);
   });

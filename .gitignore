@@ -5,3 +5,6 @@ test-results/
 playwright-report/
 *.tsbuildinfo
 coverage/
+
+# Local visual-review captures (scripts/screenshots.mjs, e2e evidence)
+screenshots/

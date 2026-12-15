@@ -292,6 +292,172 @@ describe("Panel", () => {
   });
 });
 
+describe("Sheet", () => {
+  it("is the default mobile mode", () => {
+    const chat = createChat({ adapter: idle });
+    render(
+      <Root chat={chat}>
+        <Panel>
+          <Header>
+            <Title>Support</Title>
+          </Header>
+        </Panel>
+      </Root>,
+    );
+    expect(document.querySelector("[data-widgo-root]")?.getAttribute("data-mobile")).toBe("sheet");
+    expect(document.querySelector("[data-widgo-sheet-handle]")).not.toBeNull();
+  });
+
+  it("adds a decorative handle and closes when the backdrop (the panel itself) is tapped", () => {
+    media["(max-width: 639px)"] = true;
+    const chat = createChat({ adapter: idle });
+    render(
+      <Root chat={chat} mobile="sheet">
+        <Panel data-testid="panel">
+          <Header>
+            <Title>Support</Title>
+            <Close />
+          </Header>
+        </Panel>
+      </Root>,
+    );
+    const panel = screen.getByTestId("panel");
+    expect(document.querySelector("[data-widgo-root]")?.getAttribute("data-mobile")).toBe("sheet");
+    const handle = panel.querySelector("[data-widgo-sheet-handle]");
+    expect(handle?.getAttribute("aria-hidden")).toBe("true");
+
+    act(() => chat.open());
+    expect(chat.getState().open).toBe(true);
+    fireEvent.click(panel);
+    expect(chat.getState().open).toBe(false);
+  });
+
+  it("ignores clicks inside the panel, and a fullscreen panel has no handle", () => {
+    media["(max-width: 639px)"] = true;
+    const chat = createChat({ adapter: idle });
+    render(
+      <Root chat={chat} mobile="sheet">
+        <Panel>
+          <Header>
+            <Title>Support</Title>
+          </Header>
+        </Panel>
+      </Root>,
+    );
+    act(() => chat.open());
+    fireEvent.click(screen.getByRole("heading", { name: "Support" }));
+    expect(chat.getState().open).toBe(true);
+
+    cleanup();
+    const full = createChat({ adapter: idle });
+    render(
+      <Root chat={full} mobile="fullscreen">
+        <Panel>
+          <Header>
+            <Title>Support</Title>
+          </Header>
+        </Panel>
+      </Root>,
+    );
+    expect(document.querySelector("[data-widgo-sheet-handle]")).toBeNull();
+  });
+});
+
+describe("Mobile viewport", () => {
+  const define = (key: string, value: unknown) => {
+    const original = Object.getOwnPropertyDescriptor(window, key);
+    Object.defineProperty(window, key, { configurable: true, value });
+    return () => {
+      if (original) Object.defineProperty(window, key, original);
+      else Reflect.deleteProperty(window, key);
+    };
+  };
+
+  it("pins the page at its scroll offset while a small-screen panel is open, then restores it", () => {
+    media["(max-width: 639px)"] = true;
+    const scrollTo = vi.fn();
+    const restoreY = define("scrollY", 800);
+    const restoreTo = define("scrollTo", scrollTo);
+    try {
+      const { chat, panel } = setup();
+      panel.style.transitionDuration = "200ms";
+      act(() => chat.open());
+      expect(document.body.style.position).toBe("fixed");
+      expect(document.body.style.top).toBe("-800px");
+      expect(document.body.style.width).toBe("100%");
+
+      act(() => chat.close());
+      act(() => {
+        fireEvent.transitionEnd(panel);
+      });
+      expect(document.body.style.position).toBe("");
+      expect(document.body.style.top).toBe("");
+      expect(document.body.style.width).toBe("");
+      expect(scrollTo).toHaveBeenCalledWith(0, 800);
+    } finally {
+      restoreTo();
+      restoreY();
+    }
+  });
+
+  it("does not pin the page on desktop", () => {
+    const { chat } = setup();
+    act(() => chat.open());
+    expect(document.body.style.position).toBe("");
+  });
+
+  it("sizes the panel from the visual viewport while open on a coarse pointer", () => {
+    media["(max-width: 639px)"] = true;
+    media["(pointer: coarse)"] = true;
+    const viewport = Object.assign(new EventTarget(), { height: 500, offsetTop: 120 });
+    const restoreViewport = define("visualViewport", viewport);
+    try {
+      const { chat, panel } = setup();
+      act(() => chat.open());
+      expect(panel.style.getPropertyValue("--widgo-vv-height")).toBe("500px");
+      expect(panel.style.getPropertyValue("--widgo-vv-top")).toBe("120px");
+
+      viewport.height = 300;
+      viewport.offsetTop = 500;
+      act(() => {
+        viewport.dispatchEvent(new Event("resize"));
+        viewport.dispatchEvent(new Event("scroll"));
+      });
+      expect(panel.style.getPropertyValue("--widgo-vv-height")).toBe("300px");
+      expect(panel.style.getPropertyValue("--widgo-vv-top")).toBe("500px");
+
+      act(() => chat.close());
+      expect(panel.style.getPropertyValue("--widgo-vv-height")).toBe("");
+      expect(panel.style.getPropertyValue("--widgo-vv-top")).toBe("");
+    } finally {
+      restoreViewport();
+    }
+  });
+
+  it("leaves the panel alone on a fine pointer or without visualViewport", () => {
+    media["(max-width: 639px)"] = true;
+    const viewport = Object.assign(new EventTarget(), { height: 500, offsetTop: 0 });
+    const restoreViewport = define("visualViewport", viewport);
+    try {
+      const { chat, panel } = setup();
+      act(() => chat.open());
+      expect(panel.style.getPropertyValue("--widgo-vv-height")).toBe("");
+
+      media["(pointer: coarse)"] = true;
+      const restoreMissing = define("visualViewport", undefined);
+      try {
+        act(() => chat.close());
+        act(() => chat.open());
+        expect(panel.style.getPropertyValue("--widgo-vv-height")).toBe("");
+      } finally {
+        restoreMissing();
+      }
+    } finally {
+      restoreViewport();
+    }
+  });
+});
+
 describe("Keyboard", () => {
   it("Esc with focus inside the panel closes it and returns focus to the launcher", async () => {
     const { chat, input } = setup();
