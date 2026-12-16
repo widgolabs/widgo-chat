@@ -18,7 +18,11 @@ if (!/^(Merge|Revert) /.test(header) && !conventional.test(header)) {
     `Header must be a Conventional Commit, e.g. "feat(core): add send()" (max 100 chars). Got: "${header}"`,
   );
 }
-if (/cl\x61ude|anthr\x6fpic|generated with|co-authored-by:.*(ai|bot|gpt|gem\x69ni|c\x6fpilot)/i.test(message)) {
+if (
+  /cl\x61ude|anthr\x6fpic|generated with|co-authored-by:.*(ai|bot|gpt|gem\x69ni|c\x6fpilot)/i.test(
+    message,
+  )
+) {
   errors.push("Commit messages must not mention AI tools or carry AI co-author trailers.");
 }
 
