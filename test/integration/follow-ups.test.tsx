@@ -61,6 +61,20 @@ describe("follow-up suggestions", () => {
     for (const b of qa("[data-widgo-suggestion]")) expect(b.getAttribute("type")).toBe("button");
   });
 
+  it("keeps the widget up when a reply's suggestions contain non-strings", async () => {
+    const { chat, emit, end } = widget();
+    act(() => chat.send("visiting hours?"));
+    await act(async () => {
+      emit("Nine to eight.");
+      emit({
+        type: "suggestions",
+        items: ["Is parking free?", { x: 1 }] as unknown as string[],
+      });
+      end();
+    });
+    expect(qa("[data-widgo-suggestion]").map((b) => b.textContent)).toEqual(["Is parking free?"]);
+  });
+
   it("stays hidden while the reply is still streaming", async () => {
     const { chat, emit } = widget();
     act(() => chat.send("visiting hours?"));

@@ -48,4 +48,15 @@ describe("options", () => {
     chat.push({ role: "assistant", content: "hi", options: ["One", { label: "Two" }] });
     expect(chat.getState().messages[0]?.options).toEqual([{ label: "One" }, { label: "Two" }]);
   });
+
+  it("drops malformed items from an options chunk", async () => {
+    const chunk = {
+      type: "options",
+      items: ["A", { x: 1 }, { label: "B" }, { label: "C", value: 2 }, null, 7],
+    } as unknown as ChatChunk;
+    const chat = scripted("Pick", chunk);
+    chat.send("help");
+    await settle();
+    expect(last(chat).options).toEqual([{ label: "A" }, { label: "B" }]);
+  });
 });

@@ -51,4 +51,15 @@ describe("suggestions", () => {
     chat.push({ role: "assistant", content: "hi", suggestions: ["One", "Two"] });
     expect(chat.getState().messages[0]?.suggestions).toEqual(["One", "Two"]);
   });
+
+  it("drops malformed items from a suggestions chunk", async () => {
+    const chunk = {
+      type: "suggestions",
+      items: ["ok", { x: 1 }, 3, null, ["nested"]],
+    } as unknown as ChatChunk;
+    const chat = scripted("Nine to eight.", chunk);
+    chat.send("visiting hours?");
+    await settle();
+    expect(last(chat).suggestions).toEqual(["ok"]);
+  });
 });

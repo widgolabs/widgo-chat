@@ -105,4 +105,20 @@ describe("options inside a reply", () => {
     render(<ChatWidget chat={chat} />);
     expect(q("[data-widgo-options]")).toBeNull();
   });
+
+  it("keeps the widget up when an options chunk carries a non-option item", async () => {
+    const ctl = controlled();
+    const chat = createChat({ adapter: ctl.adapter, schedule: (flush) => flush() });
+    render(<ChatWidget chat={chat} />);
+    act(() => chat.open());
+    act(() => chat.send("help"));
+    await act(async () => {
+      ctl.emit({
+        type: "options",
+        items: ["Track", { x: 1 }] as unknown as string[],
+      });
+      ctl.end();
+    });
+    expect(qa("[data-widgo-option]").map((b) => b.textContent)).toEqual(["Track"]);
+  });
 });

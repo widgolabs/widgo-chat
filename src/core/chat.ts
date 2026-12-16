@@ -1,3 +1,4 @@
+import { choicesOf, textsOf } from "./chunk";
 import { createId } from "./id";
 import { runStream } from "./run";
 import type {
@@ -52,9 +53,9 @@ const filesOf = (items?: (File | Attachment)[]): File[] | undefined => {
   return files?.length ? files : undefined;
 };
 
-/** Strings become labelled choices, so the store has one shape to render. */
-const optionsOf = (items: (string | ChatOption)[]): ChatOption[] =>
-  items.map((item) => (typeof item === "string" ? { label: item } : item));
+/** Strings become labelled choices, so the store has one shape to render. Bad items are dropped. */
+const optionsOf = (items: unknown): ChatOption[] =>
+  choicesOf(items).map((item) => (typeof item === "string" ? { label: item } : item));
 
 /** Marks the files still in flight; files already settled keep their status. */
 const settle = (attachments: Attachment[], status: AttachmentStatus): Attachment[] =>
@@ -187,7 +188,7 @@ export function createChat(options: CreateChatOptions): Chat {
     } else if (chunk.type === "options") {
       patchMessage(run.assistantId, () => ({ options: optionsOf(chunk.items) }));
     } else if (chunk.type === "suggestions") {
-      patchMessage(run.assistantId, () => ({ suggestions: chunk.items }));
+      patchMessage(run.assistantId, () => ({ suggestions: textsOf(chunk.items) }));
     } else {
       patchMessage(run.assistantId, (m) => ({ data: { ...m.data, [chunk.key]: chunk.value } }));
     }
@@ -253,7 +254,7 @@ export function createChat(options: CreateChatOptions): Chat {
       state.open ? set({ open: false, expanded: false }) : set({ open: true, unread: 0 }),
     expand: (on) => set({ expanded: on ?? !state.expanded }),
     push(m) {
-      const { options, ...rest } = m;
+      const { options, suggestions, ...rest } = m;
       set({
         ...(m.role === "assistant" ? unread(m.content) : {}),
         messages: [
@@ -261,6 +262,7 @@ export function createChat(options: CreateChatOptions): Chat {
           {
             ...rest,
             ...(options ? { options: optionsOf(options) } : {}),
+            ...(suggestions ? { suggestions: textsOf(suggestions) } : {}),
             id: createId(),
             status: "done",
             createdAt: Date.now(),

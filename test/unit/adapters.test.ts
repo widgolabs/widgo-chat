@@ -217,6 +217,19 @@ describe("fetchSSE", () => {
     ]);
   });
 
+  it("drops malformed options items instead of passing them on", async () => {
+    stubFetch(
+      bodyOf([
+        'data: {"type":"options","items":["A",{"label":"B"},{"x":1},{"label":2},null,7]}\n\n',
+        'data: {"type":"options","items":[{"label":"C","value":2},{"label":"D","value":"d"}]}\n\n',
+      ]),
+    );
+    expect(await collect(fetchSSE("/sse"))).toEqual([
+      { type: "options", items: ["A", { label: "B" }] },
+      { type: "options", items: [{ label: "D", value: "d" }] },
+    ]);
+  });
+
   it("passes a suggestions chunk through and treats a malformed one as text", async () => {
     const good = '{"type":"suggestions","items":["Is parking free?","Can children visit?"]}';
     const bad = '{"type":"suggestions","items":null}';
@@ -227,9 +240,30 @@ describe("fetchSSE", () => {
     ]);
   });
 
+  it("drops malformed suggestions items instead of passing them on", async () => {
+    stubFetch(bodyOf(['data: {"type":"suggestions","items":["ok",{"x":1},3,null,["n"]]}\n\n']));
+    expect(await collect(fetchSSE("/sse"))).toEqual([{ type: "suggestions", items: ["ok"] }]);
+  });
+
   it("supports CRLF line endings", async () => {
     stubFetch(bodyOf(["data: hi\r\n\r\n"]));
     expect(await collect(fetchSSE("/sse"))).toEqual(["hi"]);
+  });
+
+  it("supports CR-only line endings", async () => {
+    stubFetch(bodyOf(['data: {"type":"text","delta":"hi"}\r\rdata: two\r\r']));
+    expect(await collect(fetchSSE("/sse"))).toEqual([{ type: "text", delta: "hi" }, "two"]);
+  });
+
+  it("keeps an event together when a CRLF pair is split across chunks", async () => {
+    stubFetch(bodyOf(["data: one\r", "\ndata: two\r\n\r\n"]));
+    expect(await collect(fetchSSE("/sse"))).toEqual(["one\ntwo"]);
+  });
+
+  it("drops an oversized pending event and keeps parsing", async () => {
+    // 1 MiB of data with no terminating blank line, then a well-formed event.
+    stubFetch(bodyOf(["data: ", "x".repeat(1 << 20), "\n\ndata: ok\n\n"]));
+    expect(await collect(fetchSSE("/sse"))).toEqual(["ok"]);
   });
 
   it("ends at [DONE] and ignores what follows", async () => {
