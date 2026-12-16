@@ -9,9 +9,6 @@
     "type": "git",
     "url": "git+https://github.com/widgolabs/widgo-chat.git"
   },
-  "bugs": {
-    "url": "https://github.com/widgolabs/widgo-chat/issues"
-  },
   "keywords": [
     "react",
     "chat",
