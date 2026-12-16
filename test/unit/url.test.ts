@@ -15,12 +15,20 @@ describe("safeUrl", () => {
     expect(safeUrl(href)).toBeNull();
   });
 
-  it.each(["tel:+977-1-4000000", "https://x.y", "http://x.y/a?b=1", "mailto:a@b.c"])(
-    "allows %s",
-    (href) => {
-      expect(safeUrl(href)).toBe(href);
-    },
-  );
+  it.each([
+    ["tel:+977-1-4000000", "tel:+977-1-4000000"],
+    ["https://x.y", "https://x.y/"],
+    ["HTTPS://X.Y/A", "https://x.y/A"],
+    ["http://x.y/a?b=1", "http://x.y/a?b=1"],
+    ["mailto:a@b.c", "mailto:a@b.c"],
+    ["https://x.y/a b", "https://x.y/a%20b"],
+  ])("allows %s as %s", (href, expected) => {
+    expect(safeUrl(href)).toBe(expected);
+  });
+
+  it("returns the parsed form rather than the original spelling", () => {
+    expect(safeUrl("https:\\evil.example")).toBe("https://evil.example/");
+  });
 });
 
 describe("safeImageUrl", () => {
@@ -31,12 +39,16 @@ describe("safeImageUrl", () => {
     },
   );
 
-  it.each(["javascript:alert(1)", "data:image/png;base64,x", "/relative", ""])(
-    "blocks %j",
-    (href) => {
-      expect(safeImageUrl(href)).toBeNull();
-    },
-  );
+  it.each([
+    "javascript:alert(1)",
+    "data:image/png;base64,x",
+    "mailto:a@b.c",
+    "tel:+15550100",
+    "/relative",
+    "",
+  ])("blocks %j", (href) => {
+    expect(safeImageUrl(href)).toBeNull();
+  });
 });
 
 describe("safeAvatarSrc", () => {
@@ -52,6 +64,7 @@ describe("safeAvatarSrc", () => {
     "data:image/webp;base64,UklGRg==",
     "data:image/gif;base64,R0lGODlh",
     "data:image/png,not-base64",
+    "DATA:IMAGE/PNG;BASE64,iVBORw0KGgo=",
   ])("allows %s", (src) => {
     expect(safeAvatarSrc(src)).toBe(src);
   });
@@ -68,6 +81,17 @@ describe("safeAvatarSrc", () => {
     "",
     "   ",
   ])("blocks %j", (src) => {
+    expect(safeAvatarSrc(src)).toBeNull();
+  });
+
+  it.each([
+    // Extra media-type tokens past the raster subtype would pass a prefix match.
+    "data:image/png;svg+xml,<svg onload=alert(1)>",
+    "data:image/jpeg;charset=utf-8,<svg>",
+    "data:image/png;base64;charset=utf-8,x",
+    "data:image/png;base64x,x",
+    "data:image/pngx;base64,x",
+  ])("rejects a data URI with extra tokens: %j", (src) => {
     expect(safeAvatarSrc(src)).toBeNull();
   });
 });
