@@ -67,7 +67,7 @@ test.describe("widget", () => {
   });
 
   test("Esc in a host-page input does not close the panel", async ({ page, isMobile }) => {
-    test.skip(isMobile, "the fullscreen modal makes the host page inert");
+    test.skip(isMobile, "the modal makes the host page inert");
     await openPanel(page);
     await page.locator("#host-input").focus();
     await page.keyboard.press("Escape");
@@ -76,6 +76,7 @@ test.describe("widget", () => {
 
   test("fills the viewport on mobile with the launcher hidden", async ({ page, isMobile }) => {
     test.skip(!isMobile, "mobile only");
+    await page.goto("/?mobile=fullscreen");
     await openPanel(page);
     const viewport = page.viewportSize();
     if (!viewport) throw new Error("no viewport");
@@ -200,7 +201,7 @@ test.describe("under hostile host CSS", () => {
   });
 
   test("the panel stays 380px wide", async ({ page, isMobile }) => {
-    test.skip(isMobile, "the panel is fullscreen on mobile");
+    test.skip(isMobile, "the panel is a modal on mobile");
     await openPanel(page);
     await expect.poll(async () => (await panel(page).boundingBox())?.width).toBeCloseTo(380, 0);
   });

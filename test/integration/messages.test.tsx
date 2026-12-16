@@ -389,7 +389,8 @@ describe("Messages identity", () => {
     await settle();
     emit("b");
     await settle();
-    expect(screen.getByText("ab")).toBeTruthy();
+    // The reply's Markdown is paced, so the second delta lands within the window.
+    await waitFor(() => expect(screen.getByText("ab")).toBeTruthy());
     expect(oldRenders).toBe(1);
   });
 });

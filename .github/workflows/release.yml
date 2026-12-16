@@ -1,33 +1,54 @@
 name: Release
 
+# Runs only after CI has passed on a push to main, so a red build can never publish.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main]
 
 permissions:
   contents: read
 
-concurrency: release-${{ github.ref }}
+concurrency: release-main
 
 jobs:
   release:
     name: Version PR or publish
+    # `branches` above matches the head branch name, which a fork could also call main, so check
+    # that the run came from a push to this repository's own main.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write # version commits and tags
       pull-requests: write # "Version Packages" PR
-      id-token: write # npm provenance / trusted publishing
+      id-token: write # npm trusted publishing (OIDC)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          # No write token on disk while install scripts and the build run.
+          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          registry-url: https://registry.npmjs.org
+      # Node 22 ships npm 10; trusted publishing (OIDC) needs npm 11.5.1+.
+      # No registry-url: an empty NODE_AUTH_TOKEN would override OIDC auth.
+      - run: npm install -g npm@^11.5.1
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      # Credentials arrive only now, for the step that pushes the version branch.
+      - name: Authenticate git for the version PR
+        run: git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
         with:
           publish-script: pnpm release
@@ -35,4 +56,6 @@ jobs:
           commit-message: "chore: version packages"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NPM_CONFIG_PROVENANCE: "true"
+          # npm only signs provenance for public repositories; turn this back on if the repo
+          # goes public.
+          NPM_CONFIG_PROVENANCE: "false"

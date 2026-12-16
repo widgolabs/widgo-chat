@@ -13,6 +13,7 @@ import type { ChatState } from "../core/types";
 import { Announcer } from "./announcer";
 import { useChatContext } from "./context";
 import { composeRefs } from "./slot";
+import { isZeroDuration } from "./transition";
 import { useChat } from "./use-chat";
 
 // No `open`: the store drives the dialog, and an `open` attribute makes `showModal()` throw.
@@ -38,24 +39,60 @@ function closeDialog(dialog: HTMLDialogElement): void {
   else dialog.removeAttribute("open");
 }
 
-const isZero = (duration: string): boolean => !(Number.parseFloat(duration) > 0);
-
 /**
  * The chat window: a `<dialog>` that is always mounted so its scroll position and draft survive.
  * Opening and closing is driven imperatively from the store, never by an `open` prop.
  */
 export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDialogElement>> =
   forwardRef<HTMLDialogElement, PanelProps>(function Panel(
-    { onKeyDown, onCancel, children, ...props },
+    { onKeyDown, onCancel, onClick, children, ...props },
     ref,
   ) {
     // Stripped at runtime too, for untyped callers.
     const { open: _open, ...rest } = props as PanelProps & { open?: boolean };
-    const { chat, ids, launcherRef, setFullscreen } = useChatContext();
+    const { chat, ids, launcherRef, setFullscreen, fullscreen, mobile } = useChatContext();
     const open = useChat(chat, selectOpen);
     const panelRef = useRef<HTMLDialogElement | null>(null);
     const composed = useMemo(() => composeRefs(ref, panelRef), [ref]);
     const [shown, setShown] = useState(false);
+
+    // The page must stop scrolling (iOS puts a top-layer dialog above the visible area when the
+    // document is scrolled) and the panel must follow the visual viewport, so the keyboard can't
+    // cover the composer or push the header off the top. A layout effect, so the pin lands in the
+    // same commit that opens the panel rather than a frame later.
+    useIsoLayoutEffect(() => {
+      if (!fullscreen) return;
+      const style = document.body.style;
+      const y = window.scrollY;
+      const before = style.cssText;
+      style.position = "fixed";
+      style.top = `${-y}px`;
+      style.width = "100%";
+      const viewport = matches("(pointer: coarse)") ? window.visualViewport : null;
+      const el = panelRef.current;
+      let unlock: (() => void) | undefined;
+      if (viewport && el) {
+        const panelStyle = el.style;
+        const sync = () => {
+          panelStyle.setProperty("--widgo-vv-height", `${viewport.height}px`);
+          panelStyle.setProperty("--widgo-vv-top", `${viewport.offsetTop}px`);
+        };
+        sync();
+        viewport.addEventListener("resize", sync);
+        viewport.addEventListener("scroll", sync);
+        unlock = () => {
+          viewport.removeEventListener("resize", sync);
+          viewport.removeEventListener("scroll", sync);
+          panelStyle.removeProperty("--widgo-vv-height");
+          panelStyle.removeProperty("--widgo-vv-top");
+        };
+      }
+      return () => {
+        unlock?.();
+        style.cssText = before;
+        window.scrollTo(0, y);
+      };
+    }, [fullscreen]);
 
     useIsoLayoutEffect(() => {
       const panel = panelRef.current;
@@ -102,7 +139,7 @@ export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDia
         clearTimeout(timer);
         panel.removeEventListener("transitionend", onEnd);
       };
-      if (getComputedStyle(panel).transitionDuration.split(",").every(isZero)) finish();
+      if (getComputedStyle(panel).transitionDuration.split(",").every(isZeroDuration)) finish();
       return stop;
     }, [open, launcherRef, setFullscreen]);
 
@@ -122,6 +159,11 @@ export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDia
         aria-labelledby={ids.title}
         data-widgo-panel=""
         data-state={open && shown ? "open" : "closed"}
+        onClick={(e) => {
+          onClick?.(e);
+          // A modal sheet's backdrop is the dialog itself, so this tap is a backdrop tap.
+          if (e.target === e.currentTarget && fullscreen && mobile === "sheet") chat.close();
+        }}
         onKeyDown={(e) => {
           onKeyDown?.(e);
           // The handler sits on the panel, so Esc on the host page never reaches it.
@@ -132,11 +174,15 @@ export const Panel: ForwardRefExoticComponent<PanelProps & RefAttributes<HTMLDia
         }}
         onCancel={(e) => {
           onCancel?.(e);
+          // `cancel` bubbles from a dismissed file picker inside the panel; only the dialog's own
+          // cancel (Esc) closes the chat.
+          if (e.target !== e.currentTarget) return;
           // The store owns open state; let it drive the close and its transition.
           e.preventDefault();
           chat.close();
         }}
       >
+        {mobile === "sheet" && <span data-widgo-sheet-handle="" aria-hidden="true" />}
         {children}
         <Announcer />
       </dialog>

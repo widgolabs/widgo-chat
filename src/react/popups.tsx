@@ -12,7 +12,9 @@ import {
 import { plainText } from "../core/plain-text";
 import type { ChatState } from "../core/types";
 import { useChatContext } from "./context";
+import { XIcon } from "./icons";
 import { composeRefs } from "./slot";
+import { isZeroDuration } from "./transition";
 
 export type PopupsProps = Omit<HTMLAttributes<HTMLDivElement>, "children">;
 
@@ -26,7 +28,6 @@ const EXIT_FALLBACK_MS = 400;
 // A screen reader reads the whole name before the role; the visible text is clamped anyway.
 const NAME_MAX = 140;
 
-const isZero = (duration: string): boolean => !(Number.parseFloat(duration) > 0);
 const hiddenTab = (): boolean =>
   typeof document !== "undefined" && document.visibilityState === "hidden";
 
@@ -97,7 +98,7 @@ function Popup({ item, paused, dismissLabel, onOpen, onDismiss, onRemoved }: Pop
     // On its way out: no clicks or focus. Set imperatively, as React 18 and 19 disagree on `inert`.
     el.inert = true;
     const done = () => onRemoved(id);
-    if (getComputedStyle(el).transitionDuration.split(",").every(isZero)) return done();
+    if (getComputedStyle(el).transitionDuration.split(",").every(isZeroDuration)) return done();
     const onEnd = (e: Event) => {
       if (e.target === el) done();
     };
@@ -135,15 +136,7 @@ function Popup({ item, paused, dismissLabel, onOpen, onDismiss, onRemoved }: Pop
         onClick={dismiss}
         onKeyDown={onKeyDown}
       >
-        <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-          <path
-            d="M18 6 6 18M6 6l12 12"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
+        <XIcon size={14} />
       </button>
     </div>
   );

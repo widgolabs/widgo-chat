@@ -4,6 +4,30 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [react()],
+  // The example renders the sources, the same way the dev server aliases them, so a tool
+  // imported from src/ shares the widget's context. The built package is checked by publint,
+  // attw and size-limit.
+  resolve: {
+    alias: [
+      { find: /^@widgo\/react$/, replacement: resolve(import.meta.dirname, "../src/index.ts") },
+      {
+        find: /^@widgo\/react\/markdown$/,
+        replacement: resolve(import.meta.dirname, "../src/markdown/index.tsx"),
+      },
+      {
+        find: /^@widgo\/react\/adapters$/,
+        replacement: resolve(import.meta.dirname, "../src/adapters/index.ts"),
+      },
+      {
+        find: /^@widgo\/react\/styles\.css$/,
+        replacement: resolve(import.meta.dirname, "../src/styles.css"),
+      },
+      {
+        find: /^@widgo\/react\/motion\.css$/,
+        replacement: resolve(import.meta.dirname, "../src/motion.css"),
+      },
+    ],
+  },
   build: {
     rollupOptions: {
       input: {

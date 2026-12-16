@@ -226,6 +226,100 @@ const shots = [
       await settle(p);
     },
   ],
+  [
+    "17-feedback-hover",
+    desktop,
+    "?fb=1",
+    async (p) => {
+      await open(p);
+      await send(p, "hi");
+      await done(p).last().waitFor();
+      await p.locator('[data-widgo-message][data-role="assistant"]').last().hover();
+      await settle(p, 300);
+    },
+  ],
+  [
+    "18-feedback-pressed",
+    desktop,
+    "?fb=1",
+    async (p) => {
+      await open(p);
+      await send(p, "hi");
+      await done(p).last().waitFor();
+      await p.locator('[data-widgo-message][data-role="assistant"]').last().hover();
+      await p.getByRole("button", { name: "Helpful", exact: true }).click();
+      await settle(p, 300);
+    },
+  ],
+  [
+    "19-feedback-focus",
+    desktop,
+    "?fb=1",
+    async (p) => {
+      await open(p);
+      await send(p, "hi");
+      await done(p).last().waitFor();
+      await p.keyboard.press("Tab");
+      await p.getByRole("button", { name: "Helpful", exact: true }).focus();
+      await settle(p, 300);
+    },
+  ],
+  [
+    "20-feedback-background",
+    desktop,
+    "?fb=1&fbBg=1",
+    async (p) => {
+      await open(p);
+      await send(p, "hi");
+      await done(p).last().waitFor();
+      await p.locator('[data-widgo-message][data-role="assistant"]').last().hover();
+      await p.getByRole("button", { name: "Helpful", exact: true }).click();
+      await settle(p, 300);
+    },
+  ],
+  [
+    "21-reply-typewriter",
+    desktop,
+    "?reply=typewriter&slow",
+    async (p) => {
+      await open(p);
+      await send(p, "hi");
+      await p.locator('[data-widgo-message][data-status="streaming"]').waitFor({ timeout: 40000 });
+      await settle(p, 1200);
+    },
+  ],
+  [
+    "22-thinking-bubble",
+    desktop,
+    "?think=bubble&slow",
+    async (p) => {
+      await open(p);
+      await send(p, "hi");
+      await p.locator('[data-widgo-message][data-status="pending"]').waitFor();
+      await settle(p, 800);
+    },
+  ],
+  [
+    "23-avatar-gradient-rounded",
+    desktop,
+    "?av=gradient&avShape=rounded",
+    async (p) => {
+      await open(p);
+      await send(p, "hi");
+      await done(p).last().waitFor();
+      await settle(p);
+    },
+  ],
+  ["24-avatar-mascot", desktop, "?av=mascot", open],
+  [
+    "25-suggestions-row",
+    desktop,
+    "",
+    async (p) => {
+      await open(p);
+      await settle(p);
+    },
+  ],
 ];
 
 const only = process.env.ONLY;

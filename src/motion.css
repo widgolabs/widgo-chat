@@ -1,0 +1,150 @@
+/* @widgo/react/motion.css. Opt-in reply entrances. Every rule is transform/opacity or filter,
+   px, and scoped to the root's data-reply-animation. Import it after styles.css. */
+
+/* A reply bubble's own entrance. The bubble is only ever laid out at its current text size. */
+[data-widgo-root] [data-widgo-message][data-role="assistant"] {
+  transition:
+    opacity 200ms ease-out,
+    transform 250ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+[data-widgo-root][data-reply-animation="grow"]
+  [data-widgo-message][data-role="assistant"][data-bubble]:not([data-reply-in]) {
+  opacity: 0;
+  transform: scale(0.6);
+}
+[data-widgo-root][data-reply-animation="slide"]
+  [data-widgo-message][data-role="assistant"][data-bubble]:not([data-reply-in]) {
+  opacity: 0;
+  transform: translateY(8px);
+}
+[data-widgo-root][data-reply-animation="fade"]
+  [data-widgo-message][data-role="assistant"][data-bubble]:not([data-reply-in]),
+[data-widgo-root][data-reply-animation="blur"]
+  [data-widgo-message][data-role="assistant"][data-bubble]:not([data-reply-in]) {
+  opacity: 0;
+}
+[data-widgo-root]:is([data-reply-animation="typewriter"], [data-reply-animation="none"])
+  [data-widgo-message][data-role="assistant"] {
+  transition: none;
+}
+
+/* Streamed runs: a new span mounts once, animates once, then folds into the settled text. */
+[data-widgo-root][data-reply-animation="fade"] [data-widgo-chunk] {
+  animation: widgo-chunk-fade 200ms ease-out both;
+}
+[data-widgo-root][data-reply-animation="blur"] [data-widgo-chunk] {
+  animation: widgo-chunk-blur 300ms var(--widgo-ease) both;
+}
+/* A host Markdown renderer keeps one wrapper; alternating the name restarts the same animation
+   without remounting the tree, and the beat is throttled in JS so it settles between chunks. */
+[data-widgo-root][data-reply-animation="fade"] [data-widgo-reply-text][data-beat="0"] {
+  animation: widgo-chunk-fade 200ms ease-out;
+}
+[data-widgo-root][data-reply-animation="fade"] [data-widgo-reply-text][data-beat="1"] {
+  animation: widgo-chunk-fade-b 200ms ease-out;
+}
+[data-widgo-root][data-reply-animation="blur"] [data-widgo-reply-text][data-beat="0"] {
+  animation: widgo-chunk-blur 300ms var(--widgo-ease);
+}
+[data-widgo-root][data-reply-animation="blur"] [data-widgo-reply-text][data-beat="1"] {
+  animation: widgo-chunk-blur-b 300ms var(--widgo-ease);
+}
+@keyframes widgo-chunk-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes widgo-chunk-fade-b {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes widgo-chunk-blur {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+@keyframes widgo-chunk-blur-b {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+
+/* The verdict answers only a press that sets it: the root picks a keyframe name, so a clear is
+   silent. Transform and opacity only; colour and fill stay as the static cue. */
+[data-feedback-animation="pop"] {
+  --widgo-feedback-anim: widgo-feedback-pop;
+}
+[data-feedback-animation="burst"] {
+  --widgo-feedback-anim: widgo-feedback-burst;
+}
+[data-feedback-animation="bounce"] {
+  --widgo-feedback-anim: widgo-feedback-bounce;
+}
+[data-widgo-feedback-play] > svg {
+  animation: var(--widgo-feedback-anim) 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* Six dots radiate out and fade; each one carries its own index for the angle. */
+[data-feedback-animation="burst"] [data-widgo-feedback-particle] {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(calc(var(--i) * 60deg)) translateY(-2px);
+  animation: widgo-feedback-spark 420ms ease-out forwards;
+}
+@keyframes widgo-feedback-pop {
+  40% {
+    scale: 1.25;
+  }
+}
+@keyframes widgo-feedback-burst {
+  35% {
+    scale: 1.3;
+  }
+  70% {
+    scale: 0.95;
+  }
+}
+@keyframes widgo-feedback-bounce {
+  30% {
+    scale: 0.9;
+    rotate: -8deg;
+  }
+  65% {
+    scale: 1.12;
+    rotate: 6deg;
+  }
+}
+@keyframes widgo-feedback-spark {
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(calc(var(--i) * 60deg)) translateY(-15px) scale(0.4);
+  }
+}
+
+/* Reduced motion: the chunk and beat animations drop, every style keeps a plain 200ms fade. */
+@media (prefers-reduced-motion: reduce) {
+  [data-widgo-root] [data-widgo-message][data-role="assistant"] {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every style's transition */
+    transition: opacity 200ms ease-out !important;
+  }
+  [data-widgo-root] :is([data-widgo-chunk], [data-widgo-reply-text]) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat every style's animation */
+    animation: none !important;
+  }
+  /* The pressed icon keeps its colour and fill, and only that. */
+  [data-widgo-root] :is([data-widgo-feedback-button] > svg, [data-widgo-feedback-particle]) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the burst and pop */
+    animation: none !important;
+  }
+  [data-widgo-root] [data-widgo-feedback-particle] {
+    display: none;
+  }
+}

@@ -8,6 +8,7 @@ import {
 } from "react";
 import type { ChatState } from "../core/types";
 import { useChatContext } from "./context";
+import { Icon } from "./icons";
 import { Slot } from "./slot";
 import { useChat } from "./use-chat";
 
@@ -27,6 +28,13 @@ export const Title: ForwardRefExoticComponent<
 > = forwardRef<HTMLHeadingElement, HTMLAttributes<HTMLHeadingElement>>(function Title(props, ref) {
   const { ids } = useChatContext();
   return <h2 {...props} ref={ref} id={ids.title} data-widgo-title="" />;
+});
+
+/** A small marker after the title, such as "Beta". The unread count keeps `data-widgo-badge`. */
+export const TitleBadge: ForwardRefExoticComponent<
+  HTMLAttributes<HTMLSpanElement> & RefAttributes<HTMLSpanElement>
+> = forwardRef<HTMLSpanElement, HTMLAttributes<HTMLSpanElement>>(function TitleBadge(props, ref) {
+  return <span {...props} ref={ref} data-widgo-title-badge="" />;
 });
 
 export type CloseProps = { asChild?: boolean } & ButtonProps;
@@ -72,5 +80,26 @@ export const Expand: ForwardRefExoticComponent<ButtonProps & RefAttributes<HTMLB
           if (!e.defaultPrevented) chat.expand(!expanded);
         }}
       />
+    );
+  });
+
+/** Returns to the home view; the preset shows it only when a home screen exists. */
+export const Back: ForwardRefExoticComponent<ButtonProps & RefAttributes<HTMLButtonElement>> =
+  forwardRef<HTMLButtonElement, ButtonProps>(function Back({ onClick, ...rest }, ref) {
+    const { labels, setView } = useChatContext();
+    return (
+      <button
+        type="button"
+        aria-label={labels.back}
+        {...rest}
+        ref={ref}
+        data-widgo-back=""
+        onClick={(e) => {
+          onClick?.(e);
+          if (!e.defaultPrevented) setView("home");
+        }}
+      >
+        <Icon d="M19 12H5M11 18l-6-6 6-6" size={18} />
+      </button>
     );
   });

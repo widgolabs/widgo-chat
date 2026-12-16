@@ -12,6 +12,7 @@ npm i @widgo/react
 import { ChatWidget } from "@widgo/react";
 import { fetchSSE } from "@widgo/react/adapters";
 import "@widgo/react/styles.css";
+import "@widgo/react/motion.css"; // reply entrances; optional
 
 export function App() {
   return <ChatWidget adapter={fetchSSE("/api/chat")} title="Support" />;
@@ -28,7 +29,7 @@ The library ships no domain features. Slots are positions you fill.
 
 | Prop          | Where it renders                                           |
 | ------------- | ---------------------------------------------------------- |
-| `avatar`      | In the header. A node, or `({ status }) => node`.          |
+| `avatar`      | In the header. A node, spec, or `({ status }) => node`.    |
 | `top`         | Between the header and the messages.                       |
 | `bottom`      | Between the messages and the composer.                     |
 | `empty`       | In place of the messages while the chat has none.          |
@@ -47,7 +48,8 @@ The library ships no domain features. Slots are positions you fill.
 
 Other props: `title`, `labels` (`open`, `close`, `expand`, `collapse`, `send`,
 `stop`, `placeholder`, `retry`), `components`, `position` (`"end"` or
-`"start"`), `theme` (`"light"` or `"dark"`), `unstyled`, `className`. Pass
+`"start"`), `theme` (`"light"` or `"dark"`), `mobile` (`"sheet"`, the
+default below 640px, or `"fullscreen"`), `unstyled`, `className`. Pass
 `chat` instead of `adapter` to own the store yourself. `chat` and `adapter`
 are read once, at mount; to switch to another, remount the widget with a new
 `key`.
@@ -108,6 +110,12 @@ Every event must end with a blank line: a final event without one is dropped,
 as `EventSource` does.
 `fetchText` treats the whole body as text deltas.
 
+Both adapters send the request as JSON, so a `File` in `files` would reach
+your endpoint as `{}`: they cannot upload. Send the file yourself (a separate
+request, or your own `FormData` adapter) and pass the resulting `Attachment`
+to `send`, or write a custom adapter. The composer filters by file type and
+count; size is not capped, so validate it on your server.
+
 A minimal endpoint, as a fetch handler:
 
 ```ts
@@ -148,6 +156,53 @@ renders as "your bank". A model can be steered by prompt injection into
 writing such links, so treat links in replies with the same caution as links
 in email.
 
+## Tools
+
+Three optional tools live in their own entries, so importing one never pulls
+in the others. Put them in the composer's `tools` slot:
+
+```tsx
+import { EmojiButton } from "@widgo/react/emoji";
+import { VoiceButton } from "@widgo/react/voice";
+import { GifButton } from "@widgo/react/gif";
+import "@widgo/react/tools.css";
+
+<ChatWidget
+  adapter={adapter}
+  tools={
+    <>
+      <EmojiButton />
+      <VoiceButton variant="wave" />
+      <GifButton
+        search={(query, { signal }) =>
+          fetch(`/api/gifs?q=${encodeURIComponent(query)}`, { signal }).then((r) => r.json())
+        }
+      />
+    </>
+  }
+/>;
+```
+
+The photo button joins that row when the composer has tools, so every tool
+shares one 32px rhythm.
+
+The emoji picker ships about 400 emoji and keeps the last 16 picks in memory.
+The voice button uses the browser's speech-to-text and renders nothing where
+it is unsupported. Its `variant` picks the dictation look: `simple` (the
+default) is a quiet toggle; `aura` wraps the whole field in a slow
+multicolour aura and swaps send for a stop button; `wave` replaces the field
+with a 24-bar live waveform from `getUserMedia` and an `AnalyserNode`, with a
+cancel (✕) and a confirm (✓) beside it. If the microphone is refused, the bars
+settle into a calm idle wave. `GifButton` never calls a GIF API itself: the host's
+`search` (and optional `trending`) run with the host's own key, and only
+`https:` or same-origin localhost images are shown. A picked GIF is sent as a
+ready-made attachment through `sendAttachment`, so `chat.send` accepts an
+`Attachment` beside a `File`.
+
+A custom tool can reach the composer with `useComposer()`: `insert` writes at
+the caret, `addFiles` goes through the composer's own filter, and
+`sendAttachment` sends media without an upload.
+
 ## Compose your own
 
 `ChatWidget` is built from `Chat.*` parts. Use them for a different layout:
@@ -173,10 +228,12 @@ const chat = createChat({ adapter });
 To render replies as Markdown, pass it to the root:
 `<Chat.Root chat={chat} markdown={Markdown}>`.
 
-Parts: `Root`, `Launcher`, `Panel`, `Header`, `Title`, `Close`, `Expand`,
-`Messages`, `Message`, `Composer`, `Popups`. The store has `open`, `close`, `toggle`,
-`expand`, `send`, `push`, `stop`, `retry`, `reset`, `getState` and
-`subscribe`, and `useChat(chat, selector)` reads it from React.
+Parts: `Root`, `Launcher`, `Panel`, `Header`, `Title`, `TitleBadge`, `Back`,
+`Close`, `Expand`, `Menu`, `MenuTrigger`, `MenuItem`, `Messages`, `Message`,
+`MessageAvatar`, `Composer`, `Popups`, `Notice`, `NoticeDismiss`, `Actions`,
+`Action`, `Suggestions`, `Home` and `Conversations`. The store has `open`,
+`close`, `toggle`, `expand`, `send`, `push`, `stop`, `retry`, `reset`,
+`getState` and `subscribe`, and `useChat(chat, selector)` reads it from React.
 
 ## Unread badge and message popups
 
@@ -256,6 +313,8 @@ inherited values.
 | `--widgo-z`            | `2147483000`                     |
 | `--widgo-ease`         | `cubic-bezier(0.32, 0.72, 0, 1)` |
 | `--widgo-composer-max` | `160px`                          |
+| `--widgo-glow`         | `light-dark(#7aa7ff, #4f7cff)`   |
+| `--widgo-panel-bg`     | `--widgo-bg`                     |
 
 `--widgo-accent-fg` is the text and icon colour on the accent. Change it
 together with `--widgo-accent`, or the contrast may fall short. The accent
@@ -271,6 +330,78 @@ The colour scheme follows the OS. To force one, pass `theme="light"` or
 `theme="dark"` to `ChatWidget`, or render `Chat.Root` with
 `data-theme="light"` or `data-theme="dark"`.
 
+### A custom panel background
+
+`--widgo-panel-bg` is the panel and its floating cards. Set it to any colour
+or gradient, or pass `background` to `ChatWidget` (a value for both themes, or
+a `{ light, dark }` pair):
+
+```tsx
+<ChatWidget chat={chat} background={{ light: "#e7f7ef", dark: "#102a20" }} />;
+```
+
+Gradients work too (the widget marks the root with `data-panel-bg="image"`,
+and the theme picks the matching value). You are responsible for the text
+contrast on a background you choose: the default tokens assume the panel is
+`--widgo-bg`.
+
+### An avatar beside replies
+
+```tsx
+<ChatWidget chat={chat} avatar={<img src="/mascot.png" alt="" />} avatarPlacement="messages" />;
+```
+
+`avatarPlacement` defaults to `"header"`. `"messages"` shows the same node as
+a 28px face under the last reply of each run, with the run aligned to a 36px
+gutter; `"both"` does both. A render function receives `{ status }`, plus
+`{ message }` when it sits beside a reply, so it can react while the chat
+thinks or streams.
+
+Besides a node, `avatar` takes a spec and `avatarShape` picks the corner:
+
+```tsx
+<ChatWidget chat={chat} avatar={{ src: "/mascot.png", alt: "" }} avatarShape="rounded" />;
+<ChatWidget chat={chat} avatar={{ initials: "WD", gradient: ["#7c3aed", "#06b6d4"] }} />;
+```
+
+An image `src` is `https:`, `http:`, a relative URL, `blob:`, or a raster
+`data:image/(png|jpeg|webp|gif)` data URI with an optional `;base64` and no
+other parameters; every other URL, including SVG data URIs,
+is dropped and the neutral fallback shows. Initials fill the face with their
+solid colour or 135deg gradient and always take a text colour chosen for
+contrast. The package draws no avatar at all when the prop is omitted.
+
+### Reply animation
+
+```tsx
+import "@widgo/react/motion.css";
+
+<ChatWidget chat={chat} replyAnimation="typewriter" />;
+```
+
+`replyAnimation` is `"grow"` (default), `"fade"`, `"blur"`, `"typewriter"`,
+`"slide"` or `"none"`, exposed as `data-reply-animation` on the root. Every
+style is content-led: the bubble is laid out at its current text size and
+grows with the stream; nothing reserves its final box. `grow` scales from the
+tail corner over 250ms, `fade` fades each new plain-text run over 200ms,
+`blur` starts them at `blur(4px)`, `typewriter` reveals the arrived text at
+about 60 characters a second with the streaming caret, and `slide` rises 8px.
+A host Markdown renderer keeps its tree and restarts one wrapper per beat
+instead of being split. The motion itself lives in `motion.css`; without it
+the replies simply appear. Under reduced motion only a plain fade remains,
+and the typewriter shows everything at once. Announcements still come from
+the widget's own live region.
+
+### Verdict animations
+
+`feedback` takes an `animation` beside `onFeedback`: `"pop"` (default),
+`"burst"`, `"bounce"` or `"none"`. The icon animates only when a verdict is
+set, and reduced motion keeps the colour and fill. `{ background: true }`
+adds the quiet circle behind the icons; it is off by default, so a verdict is
+shown by the accent colour and the filled glyph alone, with a focus ring that
+stays visible. The keyframes themselves ship in `motion.css`, like the reply
+entrances.
+
 Every part has a `data-widgo-<part>` attribute, for example
 `[data-widgo-launcher]` and `[data-widgo-message]`. The root also carries
 `data-state` (`open` or `closed`), `data-status`, `data-expanded`,
@@ -283,7 +414,14 @@ the launcher's two icons are `[data-widgo-icon="open"]` and
 `[data-widgo-typing]` or `[data-widgo-ticker]` > `[data-widgo-label]`; an
 outgoing label carries `data-leaving` for 300ms. Popups are `[data-widgo-popups]` >
 `[data-widgo-popup]` (with `data-state`), holding `[data-widgo-preview]`
-and `[data-widgo-dismiss]`.
+and `[data-widgo-dismiss]`. Replies can carry
+`[data-widgo-message-avatar]` and `[data-widgo-avatar-group]`; a spec face
+uses `[data-widgo-avatar-image]` or `[data-widgo-avatar-initials]`, and both
+faces carry `data-avatar-shape`. The root exposes
+`data-feedback-animation`, `data-feedback-background` when the circle is
+opted in, and `data-reply-animation`. Streamed plain-text runs are
+`[data-widgo-chunk]`; a Markdown reply's settling wrapper is
+`[data-widgo-reply-text]` with `data-beat`.
 
 `className` goes on the root. For full control, pass `unstyled`: the visual
 rules switch off and only layout and behaviour remain.
@@ -370,8 +508,13 @@ function Notice() {
   doesn't cover the panel) and returns to the launcher on close.
 - Esc closes the panel when focus is inside it. When expanded, the first Esc
   collapses it. Enter sends, Shift+Enter adds a newline.
-- Below 640px the panel opens as a fullscreen modal: focus is contained and
-  the page behind it is inert.
+- Below 640px the panel opens as a sheet docked to the bottom by default,
+  with the host page visible above it; `mobile="fullscreen"` fills the
+  screen instead. Either way it is a modal: focus is contained, the page
+  behind it is inert, and the page is pinned at its scroll offset so iOS
+  cannot push the header out of view. The panel tracks the visual viewport,
+  so the composer stays above the on-screen keyboard and the header stays
+  at the top.
 - A polite live region announces each assistant reply once it is complete, so
   screen readers don't read every streamed word. With Markdown on, the reply
   is announced as rendered text, not raw syntax. A failed reply announces its
@@ -392,12 +535,17 @@ React 18.2 or newer is required.
 
 Gzipped, measured by `pnpm size`:
 
-| Entry                     | Size    | Budget |
-| ------------------------- | ------- | ------ |
-| `@widgo/react`            | 7.11 KB | 12 KB  |
-| `@widgo/react/adapters`   | 833 B   | 1 KB   |
-| `@widgo/react/markdown`   | 1.03 KB | 2.5 KB |
-| `@widgo/react/styles.css` | 4.6 KB  | 5 KB   |
+| Entry                     | Size     | Budget  |
+| ------------------------- | -------- | ------- |
+| `@widgo/react`            | 14.48 KB | 14.5 KB |
+| `@widgo/react/adapters`   | 998 B    | 1 KB    |
+| `@widgo/react/markdown`   | 1.03 KB  | 2.5 KB  |
+| `@widgo/react/emoji`      | 4.76 KB  | 6 KB    |
+| `@widgo/react/voice`      | 2.01 KB  | 3 KB    |
+| `@widgo/react/gif`        | 1.88 KB  | 2 KB    |
+| `@widgo/react/styles.css` | 7.67 KB  | 7.75 KB |
+| `@widgo/react/motion.css` | 758 B    | 1.5 KB  |
+| `@widgo/react/tools.css`  | 2.1 KB   | 2.5 KB  |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 

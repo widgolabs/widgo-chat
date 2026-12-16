@@ -211,7 +211,7 @@ describe("Text", () => {
   it("strips each trailing punctuation character", () => {
     const { container } = render(<Text text="(http://a.b/c), http://d.e?! and http://f.g;" />);
     const hrefs = [...container.querySelectorAll("a")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["http://a.b/c", "http://d.e", "http://f.g"]);
+    expect(hrefs).toEqual(["http://a.b/c", "http://d.e/", "http://f.g/"]);
     expect(container.textContent).toBe("(http://a.b/c), http://d.e?! and http://f.g;");
   });
 

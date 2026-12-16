@@ -1,0 +1,539 @@
+/* @widgo/react tools. Optional styles for the emoji, voice and GIF buttons and their pickers.
+   Unlayered attribute selectors, px only, visual rules under [data-styled="true"]. */
+
+/* The pickers are anchored to the whole composer, so they open above it and stay inside the
+   panel whatever their trigger's position in the tools row. */
+[data-widgo-root] [data-widgo-composer] {
+  position: relative;
+}
+[data-widgo-tools] {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  align-items: center;
+}
+[data-widgo-root]
+  :is(
+    [data-widgo-tools],
+    [data-widgo-emoji],
+    [data-widgo-emoji-trigger],
+    [data-widgo-emoji-popover],
+    [data-widgo-emoji-search],
+    [data-widgo-emoji-tabs],
+    [data-widgo-emoji-tab],
+    [data-widgo-emoji-recents],
+    [data-widgo-emoji-grid],
+    [data-widgo-emoji-item],
+    [data-widgo-voice],
+    [data-widgo-voice-stop],
+    [data-widgo-voice-cancel],
+    [data-widgo-voice-confirm],
+    [data-widgo-voice-layer],
+    [data-widgo-wave],
+    [data-widgo-wave] > span,
+    [data-widgo-gif],
+    [data-widgo-gif-trigger],
+    [data-widgo-gif-popover],
+    [data-widgo-gif-search],
+    [data-widgo-gif-grid],
+    [data-widgo-gif-item],
+    [data-widgo-gif-skeleton],
+    [data-widgo-gif-empty],
+    [data-widgo-gif-error]
+  ) {
+  box-sizing: border-box;
+}
+[data-widgo-emoji],
+[data-widgo-gif] {
+  display: flex;
+  flex: none;
+}
+[data-widgo-emoji-trigger],
+[data-widgo-voice],
+[data-widgo-gif-trigger],
+[data-widgo-voice-stop],
+[data-widgo-voice-cancel],
+[data-widgo-voice-confirm] {
+  display: grid;
+  flex: none;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+/* With tools, the clip joins their 32px row instead of sitting alone before send. */
+[data-widgo-tools] [data-widgo-attach] {
+  flex: none;
+}
+[data-widgo-voice] {
+  position: relative;
+}
+[data-widgo-voice]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+/* The wave style replaces the field's row with 24 live bars and two decisions. */
+[data-widgo-voice-layer] {
+  position: absolute;
+  inset: 6px 6px 6px 14px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+[data-widgo-wave] {
+  display: flex;
+  flex: 1;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  overflow: hidden;
+}
+[data-widgo-wave] > span {
+  display: block;
+  flex: 1;
+  max-width: 4px;
+  height: 24px;
+  border-radius: 999px;
+  transform-origin: 50% 50%;
+  transform: scaleY(0.2);
+  animation: widgo-wave-idle 1.6s ease-in-out infinite;
+}
+/* The stop of the aura style takes the send button's place, so the field never loses it. */
+[data-widgo-voice-stop] {
+  position: absolute;
+  inset-inline-end: 6px;
+  bottom: 6px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+}
+[data-widgo-emoji-popover],
+[data-widgo-gif-popover] {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  bottom: calc(100% + 10px);
+  /* Anchored to the trigger below, so the card grows from its own bottom edge. */
+  transform-origin: 50% 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(320px, 60vh);
+  padding: 8px;
+  overflow: hidden;
+  animation: widgo-tools-in 150ms ease-out;
+}
+@keyframes widgo-tools-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+[data-widgo-emoji-search],
+[data-widgo-gif-search] {
+  width: 100%;
+  height: 32px;
+  padding-inline: 10px;
+  border: 1px solid transparent;
+}
+[data-widgo-emoji-tabs] {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+[data-widgo-emoji-tabs]::-webkit-scrollbar,
+[data-widgo-emoji-recents]::-webkit-scrollbar {
+  display: none;
+}
+[data-widgo-emoji-tab] {
+  flex: none;
+  height: 26px;
+  padding-inline: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+[data-widgo-emoji-recents] {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+[data-widgo-emoji-grid] {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  overflow-y: auto;
+}
+[data-widgo-emoji-item] {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+[data-widgo-gif-grid] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 72px;
+  gap: 6px;
+  overflow-y: auto;
+}
+[data-widgo-gif-item],
+[data-widgo-gif-skeleton] {
+  display: block;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+/* Every third tile runs tall, which reads as a loose two-column mosaic. */
+[data-widgo-gif-item]:nth-child(3n) {
+  grid-row: span 2;
+}
+[data-widgo-gif-item] img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+[data-widgo-gif-empty],
+[data-widgo-gif-error] {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 24px 8px;
+  text-align: center;
+}
+
+/* ---- Visual (styled only) ---- */
+
+/* Explicit values, not `all: unset`, so host rules like `button{border:2px outset}` lose. */
+[data-styled="true"]
+  :is(
+    [data-widgo-emoji-trigger],
+    [data-widgo-emoji-search],
+    [data-widgo-emoji-tab],
+    [data-widgo-emoji-item],
+    [data-widgo-voice],
+    [data-widgo-gif-trigger],
+    [data-widgo-gif-search],
+    [data-widgo-gif-item]
+  ) {
+  margin: 0;
+  font: inherit;
+  letter-spacing: normal;
+  color: inherit;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  appearance: none;
+}
+[data-styled="true"]
+  :is(
+    [data-widgo-emoji-trigger],
+    [data-widgo-voice],
+    [data-widgo-gif-trigger],
+    [data-widgo-tools] [data-widgo-attach]
+  ) {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--widgo-muted);
+  transition:
+    color 150ms ease,
+    background-color 150ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+[data-styled="true"] [data-widgo-voice-stop] {
+  color: var(--widgo-accent-fg);
+  background: var(--widgo-accent);
+}
+[data-styled="true"] [data-widgo-wave] > span {
+  background: var(--widgo-muted);
+}
+[data-styled="true"] [data-widgo-wave][data-widgo-wave-state="live"] > span {
+  background: var(--widgo-accent);
+}
+[data-styled="true"] :is([data-widgo-voice-cancel], [data-widgo-voice-confirm]) {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--widgo-muted);
+  font-size: 16px;
+  line-height: 1;
+}
+[data-styled="true"] [data-widgo-voice-confirm] {
+  color: var(--widgo-accent-fg);
+  background: var(--widgo-accent);
+}
+[data-styled="true"] [data-widgo-gif-trigger] > span {
+  padding: 1px 4px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+[data-styled="true"] :is([data-widgo-emoji-popover], [data-widgo-gif-popover]) {
+  border-radius: 12px;
+  background: var(--widgo-panel-bg);
+  box-shadow: var(--widgo-shadow);
+}
+[data-styled="true"] :is([data-widgo-emoji-search], [data-widgo-gif-search]) {
+  border-color: var(--widgo-border);
+  /* 12px card − 8px padding keeps the field concentric with it. */
+  border-radius: 4px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--widgo-fg);
+  background: var(--widgo-surface);
+}
+[data-styled="true"] [data-widgo-emoji-tab] {
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--widgo-muted);
+}
+[data-styled="true"] [data-widgo-emoji-tab][aria-selected="true"] {
+  color: var(--widgo-fg);
+  background: var(--widgo-surface);
+}
+[data-styled="true"] [data-widgo-emoji-item] {
+  border-radius: 6px;
+  color: var(--widgo-fg);
+  background: none;
+}
+[data-styled="true"] [data-widgo-gif-item] {
+  border-radius: 8px;
+  background: var(--widgo-surface);
+}
+[data-styled="true"] [data-widgo-gif-skeleton] {
+  border-radius: 8px;
+  background: var(--widgo-surface);
+  animation: widgo-tools-pulse 1.4s ease-in-out infinite;
+}
+@keyframes widgo-tools-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+[data-styled="true"] :is([data-widgo-gif-empty], [data-widgo-gif-error]) {
+  font-size: 12px;
+  color: var(--widgo-muted);
+}
+[data-styled="true"] [data-widgo-voice][data-listening] {
+  color: var(--widgo-accent);
+  background: color-mix(in srgb, var(--widgo-accent) 10%, transparent);
+}
+/* The aura style gives the whole field a soft multicolour aura that shimmers slowly. It sits
+   behind the field's content and only breathes in opacity, so the text keeps its contrast and
+   the glow never leaves the field. */
+[data-styled="true"]
+  [data-widgo-composer]:has([data-widgo-voice][data-variant="aura"][data-listening]) {
+  isolation: isolate;
+}
+[data-styled="true"]
+  [data-widgo-composer]:has([data-widgo-voice][data-variant="aura"][data-listening])::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  z-index: -1;
+  border-radius: 28px;
+  background:
+    radial-gradient(42% 120% at 8% 100%, #7aa7ff, transparent 72%),
+    radial-gradient(42% 120% at 50% 100%, #c084fc, transparent 72%),
+    radial-gradient(42% 120% at 92% 100%, #fb7185, transparent 72%);
+  filter: blur(12px);
+  opacity: 0.45;
+  pointer-events: none;
+  animation: widgo-voice-aura 4s ease-in-out infinite alternate;
+}
+@keyframes widgo-voice-aura {
+  to {
+    opacity: 0.72;
+  }
+}
+@keyframes widgo-wave-idle {
+  50% {
+    transform: scaleY(0.55);
+  }
+}
+/* While dictating, send steps aside for the style's own controls. */
+[data-styled="true"]
+  [data-widgo-composer]:has([data-widgo-voice][data-listening])
+  [data-widgo-send] {
+  visibility: hidden;
+}
+[data-styled="true"]
+  [data-widgo-composer]:has([data-widgo-voice-layer])
+  :is(
+    [data-widgo-input],
+    [data-widgo-attach],
+    [data-widgo-tools] > :not([data-widgo-voice-layer])
+  ) {
+  visibility: hidden;
+}
+[data-styled="true"] [data-widgo-voice]::after {
+  border: 2px solid var(--widgo-accent);
+  opacity: 0;
+}
+/* A soft ring that only moves in opacity and scale, so it stays cheap and calm. */
+[data-styled="true"] [data-widgo-voice][data-listening]::after {
+  animation: widgo-tools-ring 1.6s ease-out infinite;
+}
+@keyframes widgo-tools-ring {
+  from {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+/* ---- Surfaces ---- */
+
+[data-styled="true"][data-surface="frosted"]
+  :is([data-widgo-emoji-popover], [data-widgo-gif-popover]) {
+  background: color-mix(in srgb, var(--widgo-panel-bg) 72%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  backdrop-filter: blur(30px) saturate(1.8);
+  box-shadow:
+    var(--widgo-shadow),
+    inset 0 0 0 1px color-mix(in srgb, var(--widgo-fg) 8%, transparent);
+}
+@supports not (backdrop-filter: blur(1px)) {
+  [data-styled="true"][data-surface="frosted"]
+    :is([data-widgo-emoji-popover], [data-widgo-gif-popover]) {
+    background: var(--widgo-panel-bg);
+  }
+}
+
+/* Every pressable control answers a press, the triggers included. */
+[data-styled="true"]
+  :is(
+    [data-widgo-emoji-trigger],
+    [data-widgo-voice],
+    [data-widgo-gif-trigger],
+    [data-widgo-tools] [data-widgo-attach],
+    [data-widgo-voice-stop],
+    [data-widgo-voice-cancel],
+    [data-widgo-voice-confirm]
+  ):active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-styled="true"]
+    :is(
+      [data-widgo-emoji-trigger],
+      [data-widgo-voice],
+      [data-widgo-gif-trigger],
+      [data-widgo-tools] [data-widgo-attach],
+      [data-widgo-voice-cancel]
+    ):hover {
+    color: var(--widgo-fg);
+    background: color-mix(in srgb, var(--widgo-fg) 7%, transparent);
+  }
+  [data-styled="true"] :is([data-widgo-emoji-item], [data-widgo-emoji-tab]):hover {
+    background: color-mix(in srgb, var(--widgo-fg) 7%, transparent);
+  }
+}
+
+/* Bigger targets for fingers, matching the composer's own buttons. */
+@media (pointer: coarse) {
+  [data-styled="true"]
+    :is(
+      [data-widgo-emoji-trigger],
+      [data-widgo-voice],
+      [data-widgo-gif-trigger],
+      [data-widgo-tools] [data-widgo-attach],
+      [data-widgo-voice-stop],
+      [data-widgo-voice-cancel],
+      [data-widgo-voice-confirm]
+    ) {
+    width: 36px;
+    height: 36px;
+  }
+  [data-styled="true"] [data-widgo-emoji-item] {
+    font-size: 20px;
+  }
+}
+
+/* ---- Media ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  /* A press is motion: the triggers settle without it. */
+  [data-widgo-root] :is([data-widgo-emoji-trigger], [data-widgo-voice], [data-widgo-gif-trigger]) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the :active press */
+    transform: none !important;
+  }
+  /* The pickers keep their fade and drop the scale. */
+  [data-widgo-root] :is([data-widgo-emoji-popover], [data-widgo-gif-popover]) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the open animation */
+    animation: widgo-tools-fade 200ms ease both !important;
+  }
+  [data-widgo-root] [data-widgo-gif-skeleton] {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the skeleton pulse */
+    animation: none !important;
+  }
+  /* A still aura, and bars that rest without breathing. */
+  [data-widgo-root]
+    [data-widgo-composer]:has([data-widgo-voice][data-variant="aura"][data-listening])::after,
+  [data-widgo-root] [data-widgo-wave] > span {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the aura and the idle wave */
+    animation: none !important;
+  }
+  /* A still ring instead of a pulse. */
+  [data-widgo-root] [data-widgo-voice]::after {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the listening ring */
+    animation: none !important;
+    opacity: 0.5;
+    transform: none;
+  }
+}
+@keyframes widgo-tools-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media print {
+  [data-widgo-root] [data-widgo-tools] {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  [data-widgo-root]
+    :is(
+      [data-widgo-emoji-trigger],
+      [data-widgo-voice],
+      [data-widgo-gif-trigger],
+      [data-widgo-emoji-popover],
+      [data-widgo-gif-popover],
+      [data-widgo-emoji-search],
+      [data-widgo-gif-search],
+      [data-widgo-emoji-tab],
+      [data-widgo-emoji-item],
+      [data-widgo-gif-item],
+      [data-widgo-voice-stop],
+      [data-widgo-voice-cancel],
+      [data-widgo-voice-confirm]
+    ) {
+    border: 1px solid CanvasText;
+  }
+  [data-widgo-root] [data-widgo-wave] > span {
+    background: CanvasText;
+  }
+}

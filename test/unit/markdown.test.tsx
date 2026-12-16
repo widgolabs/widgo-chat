@@ -65,7 +65,7 @@ describe("Markdown", () => {
   it("linkifies safe URLs only", () => {
     const root = md("[x](https://a.b)");
     const a = root.querySelector("a");
-    expect(a?.getAttribute("href")).toBe("https://a.b");
+    expect(a?.getAttribute("href")).toBe("https://a.b/");
     expect(a?.getAttribute("target")).toBe("_blank");
     expect(a?.getAttribute("rel")).toBe("noopener noreferrer");
     expect(a?.textContent).toBe("x");

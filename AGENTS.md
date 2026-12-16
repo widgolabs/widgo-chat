@@ -1,9 +1,8 @@
 # Widgo Chat — rules for contributors and agents
 
 `@widgo/react` is a tiny, backend-agnostic React chat widget. These rules
-apply to every human and every AI agent (wave, an agent, an agent,
-an agent) working in this repo. If a rule here conflicts with a tool's
-default, this file wins.
+apply to every human and every automated agent working in this repo. If a
+rule here conflicts with a tool's default, this file wins.
 
 ## Source of truth
 
@@ -18,18 +17,24 @@ Change behaviour only by changing the spec first, in the same PR.
 1. **Small.** Gzip budgets are enforced by `pnpm size`. Never raise one
    without a written reason in the PR.
 
-   | Entry        | Budget |
-   | ------------ | ------ |
-   | `index`      | 12 KB  |
-   | `adapters`   | 1 KB   |
-   | `markdown`   | 2.5 KB |
-   | `styles.css` | 5 KB   |
+   | Entry        | Budget  |
+   | ------------ | ------- |
+   | `index`      | 14.5 KB |
+   | `adapters`   | 1 KB    |
+   | `markdown`   | 2.5 KB  |
+   | `emoji`      | 6 KB    |
+   | `voice`      | 3 KB    |
+   | `gif`        | 2 KB    |
+   | `styles.css` | 7.75 KB |
+   | `motion.css` | 1.5 KB  |
+   | `tools.css`  | 2.5 KB  |
 
 2. **Zero runtime dependencies.** `react` and `react-dom` are peers only.
    Adding to `dependencies` requires an owner decision.
 3. **Slots, not features.** Core ships behaviour and a frame. Nothing
-   domain-specific goes in `src/`: no privacy notice, no emergency button,
-   no mascot. Those are slot content in docs and examples.
+   domain-specific goes in `src/`: no privacy notice copy, no emergency
+   button, no mascot. Generic `Notice` and `Actions` parts are allowed;
+   their words, icons and links stay with the host.
 4. **React only. npm only.** No web component, no script embed, no copy-paste
    registry.
 5. **Safe by default:**
@@ -87,8 +92,8 @@ the same steps plus e2e.
   `docs: …`, `build: …`, `ci: …`, `chore: …`. The header is at most 100
   characters, in the imperative.
 - One logical change per commit. Commit per plan task.
-- **Never mention AI tools in commits or PRs.** That means no "wave",
-  "the assistant", "an AI provider" or "Generated with", and no AI
+- **Never mention AI tools in commits or PRs.** That means no product or
+  model names, no "Generated with" lines, and no AI
   `Co-Authored-By` trailers. The `commit-msg` hook rejects them.
 - Never commit secrets, `.env` files, `dist/` or `coverage/`.
 - `main` is protected. Work on a branch and open a PR. PRs use the

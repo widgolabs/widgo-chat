@@ -5,3 +5,8 @@ test-results/
 playwright-report/
 *.tsbuildinfo
 coverage/
+
+# Local visual-review captures (scripts/screenshots.mjs, e2e evidence)
+screenshots/
+
+# Local agent pointer; the shared rules live in AGENTS.md
