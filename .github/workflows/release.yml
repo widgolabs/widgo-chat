@@ -25,7 +25,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-          registry-url: https://registry.npmjs.org
+      # Node 22 ships npm 10; trusted publishing (OIDC) needs npm 11.5.1+.
+      # No registry-url: an empty NODE_AUTH_TOKEN would override OIDC auth.
+      - run: npm install -g npm@^11.5.1
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
