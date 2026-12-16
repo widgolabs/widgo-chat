@@ -6,9 +6,9 @@ rule here conflicts with a tool's default, this file wins.
 
 ## Source of truth
 
-| What                                | Where                                                  |
-| ----------------------------------- | ------------------------------------------------------ |
-| Spec (exact values, API, behaviour) | `docs/design/2026-12-12-v0.1-spec.md`                  |
+| What                                | Where                                 |
+| ----------------------------------- | ------------------------------------- |
+| Spec (exact values, API, behaviour) | `docs/design/2026-12-12-v0.1-spec.md` |
 
 Change behaviour only by changing the spec first, in the same PR.
 
