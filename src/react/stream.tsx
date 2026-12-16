@@ -1,10 +1,19 @@
-import { type ComponentType, type ReactElement, useEffect, useRef, useState } from "react";
+import {
+  type ComponentType,
+  memo,
+  type ReactElement,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ReplyAnimation } from "./context";
 import { Text } from "./text";
 
 const CHUNK = 8;
 const RUNS = 6;
 const TICK_MS = 16;
+const PARSE_MS = 120;
 
 type Renderer = ComponentType<{ text: string }>;
 
@@ -62,7 +71,37 @@ function Typewriter({
   }, []);
   const visible = text.slice(0, Math.min(shown, text.length));
   if (!visible) return null;
-  return Markdown ? <Markdown text={visible} /> : <Text text={visible} />;
+  return Markdown ? (
+    <Paced text={visible} live={live} Markdown={Markdown} />
+  ) : (
+    <Text text={visible} />
+  );
+}
+
+/**
+ * A streaming Markdown parse, paced: re-parsing the whole reply on every delta is quadratic in
+ * its length, so it runs at most every `PARSE_MS`, then once more at the settled text.
+ */
+function Paced({
+  text,
+  live,
+  Markdown,
+}: {
+  text: string;
+  live: boolean;
+  Markdown: Renderer;
+}): ReactElement {
+  const [shown, setShown] = useState(text);
+  const latest = useRef(text);
+  latest.current = text;
+  // The parse only changes when the paced text does, so an unchanged reply is not re-rendered.
+  const Parsed = useMemo(() => memo(Markdown), [Markdown]);
+  useEffect(() => {
+    if (!live) return;
+    const timer = setInterval(() => setShown(latest.current), PARSE_MS);
+    return () => clearInterval(timer);
+  }, [live]);
+  return <Parsed text={live ? shown : text} />;
 }
 
 /**
@@ -114,7 +153,7 @@ function Settle({
   }, [text, wait]);
   return (
     <div data-widgo-reply-text="" data-beat={beat % 2}>
-      <Markdown text={text} />
+      <Paced text={text} live Markdown={Markdown} />
     </div>
   );
 }
@@ -128,17 +167,22 @@ export type ReplyTextProps = {
 };
 
 /** Assistant text with the host's chosen reply animation. A settled reply is one plain render. */
-export function ReplyText({ text, markdown, animation, live }: ReplyTextProps): ReactElement {
+export function ReplyText({
+  text,
+  markdown: Markdown,
+  animation,
+  live,
+}: ReplyTextProps): ReactElement {
   const reduce = useReducedMotion();
   if (!reduce && animation === "typewriter") {
-    return <Typewriter text={text} live={live} Markdown={markdown} />;
+    return <Typewriter text={text} live={live} Markdown={Markdown} />;
   }
   // A host Markdown renderer owns its nodes; it gets one settling wrapper, not run spans.
   if (!reduce && live && (animation === "fade" || animation === "blur")) {
-    if (markdown)
-      return <Settle text={text} Markdown={markdown} wait={animation === "blur" ? 300 : 200} />;
+    if (Markdown)
+      return <Settle text={text} Markdown={Markdown} wait={animation === "blur" ? 300 : 200} />;
     return <Chunks text={text} />;
   }
-  const Render = markdown;
-  return Render ? <Render text={text} /> : <Text text={text} />;
+  if (!Markdown) return <Text text={text} />;
+  return live ? <Paced text={text} live Markdown={Markdown} /> : <Markdown text={text} />;
 }

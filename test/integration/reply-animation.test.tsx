@@ -54,6 +54,13 @@ const msg = (over: Partial<Message>): Message => ({
   ...over,
 });
 
+/** Counts how often a reply is parsed; the body stands in for the Markdown parser's cost. */
+let parses = 0;
+function CountingMarkdown({ text }: { text: string }) {
+  parses += 1;
+  return <span data-widgo-counted="">{text}</span>;
+}
+
 describe("reply animation", () => {
   it("defaults to grow and exposes every choice on the root", () => {
     const first = widget();
@@ -159,5 +166,34 @@ describe("reply animation", () => {
     expect(reply()?.textContent).toBe("Everything at once.");
     expect(qa("[data-widgo-chunk]")).toHaveLength(0);
     expect(q("[data-widgo-reply-text]")).toBeNull();
+  });
+
+  it("does not re-parse Markdown on every streamed delta", async () => {
+    vi.useFakeTimers();
+    parses = 0;
+    const { chat, emit, end } = widget({ components: { Markdown: CountingMarkdown } });
+    act(() => chat.send("hi"));
+
+    let full = "";
+    for (let i = 0; i < 40; i++) {
+      const delta = `word${i} `;
+      full += delta;
+      // Each delta renders on its own, as it does when the store flushes.
+      await act(async () => {
+        emit(delta);
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(16);
+      });
+    }
+    // 40 deltas spread over ~640ms: a paced handful, not one parse per delta.
+    expect(parses).toBeGreaterThan(0);
+    expect(parses).toBeLessThan(12);
+
+    await act(async () => {
+      end();
+      await vi.advanceTimersByTimeAsync(200);
+    });
+    expect(q("[data-widgo-counted]")?.textContent).toBe(full);
   });
 });
