@@ -110,6 +110,12 @@ Every event must end with a blank line: a final event without one is dropped,
 as `EventSource` does.
 `fetchText` treats the whole body as text deltas.
 
+Both adapters send the request as JSON, so a `File` in `files` would reach
+your endpoint as `{}`: they cannot upload. Send the file yourself (a separate
+request, or your own `FormData` adapter) and pass the resulting `Attachment`
+to `send`, or write a custom adapter. The composer filters by file type and
+count; size is not capped, so validate it on your server.
+
 A minimal endpoint, as a fetch handler:
 
 ```ts
@@ -222,10 +228,12 @@ const chat = createChat({ adapter });
 To render replies as Markdown, pass it to the root:
 `<Chat.Root chat={chat} markdown={Markdown}>`.
 
-Parts: `Root`, `Launcher`, `Panel`, `Header`, `Title`, `Close`, `Expand`,
-`Messages`, `Message`, `Composer`, `Popups`. The store has `open`, `close`, `toggle`,
-`expand`, `send`, `push`, `stop`, `retry`, `reset`, `getState` and
-`subscribe`, and `useChat(chat, selector)` reads it from React.
+Parts: `Root`, `Launcher`, `Panel`, `Header`, `Title`, `TitleBadge`, `Back`,
+`Close`, `Expand`, `Menu`, `MenuTrigger`, `MenuItem`, `Messages`, `Message`,
+`MessageAvatar`, `Composer`, `Popups`, `Notice`, `NoticeDismiss`, `Actions`,
+`Action`, `Suggestions`, `Home` and `Conversations`. The store has `open`,
+`close`, `toggle`, `expand`, `send`, `push`, `stop`, `retry`, `reset`,
+`getState` and `subscribe`, and `useChat(chat, selector)` reads it from React.
 
 ## Unread badge and message popups
 
@@ -357,7 +365,8 @@ Besides a node, `avatar` takes a spec and `avatarShape` picks the corner:
 ```
 
 An image `src` is `https:`, `http:`, a relative URL, `blob:`, or a raster
-`data:image/(png|jpeg|webp|gif)`; every other URL, including SVG data URIs,
+`data:image/(png|jpeg|webp|gif)` data URI with an optional `;base64` and no
+other parameters; every other URL, including SVG data URIs,
 is dropped and the neutral fallback shows. Initials fill the face with their
 solid colour or 135deg gradient and always take a text colour chosen for
 contrast. The package draws no avatar at all when the prop is omitted.
@@ -526,17 +535,17 @@ React 18.2 or newer is required.
 
 Gzipped, measured by `pnpm size`:
 
-| Entry                     | Size    | Budget  |
-| ------------------------- | ------- | ------- |
-| `@widgo/react`            | 14.3 KB | 14.5 KB |
-| `@widgo/react/adapters`   | 867 B   | 1 KB    |
-| `@widgo/react/markdown`   | 1.03 KB | 2.5 KB  |
-| `@widgo/react/emoji`      | 4.76 KB | 6 KB    |
-| `@widgo/react/voice`      | 2.01 KB | 3 KB    |
-| `@widgo/react/gif`        | 1.88 KB | 2 KB    |
-| `@widgo/react/styles.css` | 7.67 KB | 7.75 KB |
-| `@widgo/react/motion.css` | 758 B   | 1.5 KB  |
-| `@widgo/react/tools.css`  | 2.1 KB  | 2.5 KB  |
+| Entry                     | Size     | Budget  |
+| ------------------------- | -------- | ------- |
+| `@widgo/react`            | 14.48 KB | 14.5 KB |
+| `@widgo/react/adapters`   | 998 B    | 1 KB    |
+| `@widgo/react/markdown`   | 1.03 KB  | 2.5 KB  |
+| `@widgo/react/emoji`      | 4.76 KB  | 6 KB    |
+| `@widgo/react/voice`      | 2.01 KB  | 3 KB    |
+| `@widgo/react/gif`        | 1.88 KB  | 2 KB    |
+| `@widgo/react/styles.css` | 7.67 KB  | 7.75 KB |
+| `@widgo/react/motion.css` | 758 B    | 1.5 KB  |
+| `@widgo/react/tools.css`  | 2.1 KB   | 2.5 KB  |
 
 No runtime dependencies. `react` and `react-dom` are peers.
 
