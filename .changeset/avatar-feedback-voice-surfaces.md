@@ -13,4 +13,4 @@ Reply avatars, verdict animations, two dictation styles and custom panel backgro
 - Fixes: a pressed verdict no longer loses its accent fill to the shared hover tint, and a chosen reply option keeps `--widgo-accent-fg` when it is disabled history. Stacked suggestions and actions centre their labels and icons.
 - Labels: `voiceCancel`, `voiceConfirm`.
 
-Budgets: `index` rises from 12.5 KB to 13 KB and `styles.css` from 7.25 KB to 7.75 KB, to fit the reply avatar, like animations and custom panel backgrounds the owner asked for.
+Budgets: `index` rises from 12.5 KB to 13 KB and `styles.css` from 7.25 KB to 7.75 KB, to fit the reply avatar, like animations and custom panel backgrounds.
