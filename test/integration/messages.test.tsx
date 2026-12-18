@@ -424,6 +424,15 @@ describe("Message tone", () => {
     expect(tones(container)).toEqual([null]);
   });
 
+  it("renders a message restored with `data: null` and no tone", () => {
+    // Storage round-trips can hand back an explicit null, which the types don't model.
+    const data = null as unknown as Record<string, unknown>;
+    const { chat } = make([msg({ id: "a", content: "hi", data })]);
+    const { container } = render(<List chat={chat} />);
+    expect(container.textContent).toContain("hi");
+    expect(tones(container)).toEqual([null]);
+  });
+
   it("picks up a tone that arrives as a data chunk mid-stream, and drops it when it turns invalid", async () => {
     const { chat, emit } = make();
     const { container } = render(<List chat={chat} />);

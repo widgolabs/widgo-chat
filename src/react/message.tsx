@@ -53,8 +53,10 @@ function formatSize(size: number): string {
 }
 
 /** A tone is a lowercase token safe for attribute selectors; anything else in `data.tone` stays host-only data. */
-const toneOf = ({ tone }: Record<string, unknown> | undefined = {}): string | undefined =>
-  typeof tone === "string" && /^[a-z][a-z0-9-]{0,31}$/.test(tone) ? tone : undefined;
+const toneOf = (data: Record<string, unknown> | null | undefined): string | undefined => {
+  const tone = data?.tone;
+  return typeof tone === "string" && /^[a-z][a-z0-9-]{0,31}$/.test(tone) ? tone : undefined;
+};
 
 const THUMB_UP =
   "M9 21H5a2 2 0 0 1-2-2v-6a1 1 0 0 1 1-1h5M9 12l4-8a2.4 2.4 0 0 1 2.3 3l-1 4h5a2 2 0 0 1 2 2.3l-1.2 6.4A2 2 0 0 1 18.1 21H9Z";
