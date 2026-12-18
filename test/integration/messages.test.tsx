@@ -394,3 +394,56 @@ describe("Messages identity", () => {
     expect(oldRenders).toBe(1);
   });
 });
+
+describe("Message tone", () => {
+  const tones = (c: HTMLElement) =>
+    [...c.querySelectorAll("[data-widgo-message]")].map((m) => m.getAttribute("data-widgo-tone"));
+
+  it("exposes a valid `data.tone` as a data-widgo-tone attribute", () => {
+    const { chat } = make([msg({ id: "a", content: "hi", data: { tone: "safety" } })]);
+    const { container } = render(<List chat={chat} />);
+    expect(tones(container)).toEqual(["safety"]);
+  });
+
+  it.each([
+    ["uppercase", "Safety"],
+    ["leading digit", "9mm"],
+    ["space", "has space"],
+    ["too long", "a".repeat(33)],
+    ["empty string", ""],
+    ["not a string", 42],
+  ])("ignores an invalid tone (%s)", (_name, tone) => {
+    const { chat } = make([msg({ id: "a", content: "hi", data: { tone } })]);
+    const { container } = render(<List chat={chat} />);
+    expect(tones(container)).toEqual([null]);
+  });
+
+  it("exposes no attribute when the message has no tone", () => {
+    const { chat } = make([msg({ id: "a", content: "hi" })]);
+    const { container } = render(<List chat={chat} />);
+    expect(tones(container)).toEqual([null]);
+  });
+
+  it("renders a message restored with `data: null` and no tone", () => {
+    // Storage round-trips can hand back an explicit null, which the types don't model.
+    const data = null as unknown as Record<string, unknown>;
+    const { chat } = make([msg({ id: "a", content: "hi", data })]);
+    const { container } = render(<List chat={chat} />);
+    expect(container.textContent).toContain("hi");
+    expect(tones(container)).toEqual([null]);
+  });
+
+  it("picks up a tone that arrives as a data chunk mid-stream, and drops it when it turns invalid", async () => {
+    const { chat, emit } = make();
+    const { container } = render(<List chat={chat} />);
+    act(() => chat.send("help"));
+    const reply = () => container.querySelectorAll("[data-widgo-message]")[1];
+    expect(reply()?.getAttribute("data-widgo-tone")).toBeNull();
+    await act(async () => emit({ type: "data", key: "tone", value: "fallback" }));
+    await settle();
+    expect(reply()?.getAttribute("data-widgo-tone")).toBe("fallback");
+    await act(async () => emit({ type: "data", key: "tone", value: "Safety" }));
+    await settle();
+    expect(reply()?.getAttribute("data-widgo-tone")).toBeNull();
+  });
+});

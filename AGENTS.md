@@ -17,17 +17,17 @@ Change behaviour only by changing the spec first, in the same PR.
 1. **Small.** Gzip budgets are enforced by `pnpm size`. Never raise one
    without a written reason in the PR.
 
-   | Entry        | Budget  |
-   | ------------ | ------- |
-   | `index`      | 14.5 KB |
-   | `adapters`   | 1 KB    |
-   | `markdown`   | 2.5 KB  |
-   | `emoji`      | 6 KB    |
-   | `voice`      | 3 KB    |
-   | `gif`        | 2 KB    |
-   | `styles.css` | 7.75 KB |
-   | `motion.css` | 1.5 KB  |
-   | `tools.css`  | 2.5 KB  |
+   | Entry        | Budget   |
+   | ------------ | -------- |
+   | `index`      | 14.75 KB |
+   | `adapters`   | 1 KB     |
+   | `markdown`   | 2.5 KB   |
+   | `emoji`      | 6 KB     |
+   | `voice`      | 3 KB     |
+   | `gif`        | 2 KB     |
+   | `styles.css` | 7.75 KB  |
+   | `motion.css` | 1.5 KB   |
+   | `tools.css`  | 2.5 KB   |
 
 2. **Zero runtime dependencies.** `react` and `react-dom` are peers only.
    Adding to `dependencies` requires an owner decision.

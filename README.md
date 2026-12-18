@@ -92,6 +92,37 @@ const echo: ChatAdapter = {
 Never put API keys in the browser. Point the adapter at your own endpoint and
 call the model provider from there.
 
+### Tones
+
+An adapter can tag a reply so the host styles it. A `data` chunk is stored on
+`message.data` as-is; when its value is a short lowercase token (`a-z`, `0-9`,
+`-`, at most 32 characters, starting with a letter) it also reaches the DOM as
+`data-widgo-tone="<tone>"` on that reply's `[data-widgo-message]` element.
+Anything else is stored but never styled, and the library ships no tone styles:
+
+```ts
+const support: ChatAdapter = {
+  async *send(req, { signal }) {
+    if (isEmergency(req.messages.at(-1)?.content)) {
+      yield { type: "data", key: "tone", value: "safety" };
+      yield "Please call your local emergency number now.";
+      return;
+    }
+    yield "How can I help?";
+  },
+};
+```
+
+Host CSS targets the tone on the message element:
+
+```css
+[data-widgo-tone="safety"] {
+  border: 1px solid #b00020;
+  background: #fdecea;
+  max-width: 100%;
+}
+```
+
 ### Wire format
 
 `fetchSSE(url, init?)` and `fetchText(url, init?)` take a `RequestInit`, for
